@@ -215,7 +215,11 @@ ConnectDAG <- R6::R6Class(
         if (plotly)
           dag_plotly(self)
         else
-          plot(self$dag_graph, layout = igraph::layout_as_tree(self$dag_graph))
+          plot(
+            self$dag_graph,
+            layout = igraph::layout_as_tree(self$dag_graph),
+            vertex.label = graph_vertex_labels(self$dag_graph, self$tasks)
+          )
 
       else
         return(invisible(NULL))

@@ -237,7 +237,14 @@ ConnectTask <- R6::R6Class(
     #' @description Visualizes this task's `task_graph`
     plot = function() {
       if (inherits(self$task_graph, "igraph"))
-        plot(self$task_graph, layout = igraph::layout_as_tree(self$task_graph))
+        plot(
+          self$task_graph,
+          layout = igraph::layout_as_tree(self$task_graph),
+          vertex.label = graph_vertex_labels(
+            self$task_graph,
+            c(list(self), self$upstream_tasks, self$downstream_tasks)
+          )
+        )
       else {
         message("No upstream or downstream tasks to plot")
         return(invisible(NULL))

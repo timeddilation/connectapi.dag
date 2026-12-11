@@ -22,6 +22,8 @@ First release on CRAN.
 
 ## Other changes
 
+* Static plots, `plot(dag, plotly = FALSE)` and `plot(task)`, label each task
+  with its name instead of its GUID.
 * DAG validation uses `igraph::is_dag()` and `igraph::is_connected()` in place
   of `is.dag()` and `is.connected()`, which are deprecated in igraph 2.0.0.
   Validating a DAG no longer gives deprecation warnings.
