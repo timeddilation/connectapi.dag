@@ -21,8 +21,8 @@
 #' @importFrom igraph V
 #' @importFrom igraph union
 #' @importFrom igraph topo_sort
-#' @importFrom igraph is.connected
-#' @importFrom igraph is.dag
+#' @importFrom igraph is_connected
+#' @importFrom igraph is_dag
 #' @importFrom igraph as_data_frame
 #' @importFrom igraph identical_graphs
 #'
@@ -386,8 +386,8 @@ ConnectDAG <- R6::R6Class(
 
       ### Validation Step 4
       # a valid DAG is both a DAG and connected
-      is_dag <- igraph::is.dag(self$dag_graph)
-      is_connected <- igraph::is.connected(self$dag_graph)
+      is_dag <- igraph::is_dag(self$dag_graph)
+      is_connected <- igraph::is_connected(self$dag_graph)
 
       if (!is_dag) {
         warning("Circular dependency detected. Not a valid DAG.")
