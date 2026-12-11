@@ -9,6 +9,14 @@ First release on CRAN.
   policy does not allow functions to write to the working directory unless the
   user asks.
 
+## Bug fixes
+
+* `dag_write_connect_pin()` now uses `pin_title` for the pin's title. It used
+  to ignore the argument and build the title from the pin name. The default
+  title is now the DAG's name followed by "connectapi.dag", as documented.
+* `dag_write_connect_pin()` accepts more than one tag in `additional_tags`. It
+  used to fail with "the condition has length > 1".
+
 ## Documentation
 
 * New vignettes: "Connect DAGs" covers building, validating, running and

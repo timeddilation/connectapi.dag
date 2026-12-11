@@ -22,9 +22,12 @@
 #' that resulted at the end of the DAG execution.
 #'
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
-#' @param additional_tags A character vector of tags to include on the pin. "DAG" is always applied.
-#' @param pin_title Passed to pins::pin_write(title)
-#' @param pin_description Passed to pins::pin_write(description)
+#' @param additional_tags A character vector of tags to include on the pin.
+#'   "DAG" is always applied. Missing and duplicate tags are dropped.
+#' @param pin_title The title of the pin, passed to \link[pins]{pin_write}.
+#'   Defaults to the DAG's name followed by "connectapi.dag".
+#' @param pin_description A description of the pin, passed to
+#'   \link[pins]{pin_write}.
 #' @param ... arguments passed to \link[pins]{board_connect}
 #'
 #' @return The full name of the new pin version, invisibly, as returned by
@@ -64,10 +67,7 @@ dag_write_connect_pin <- function(
     length(pin_description) == 1
   )
 
-  dag_tags <- "DAG"
-  if (!is.na(additional_tags)) {
-    dag_tags <- c(dag_tags, additional_tags)
-  }
+  dag_tags <- unique(c("DAG", additional_tags[!is.na(additional_tags)]))
 
   connect_board <- pins::board_connect(...)
 
@@ -76,7 +76,7 @@ dag_write_connect_pin <- function(
     env,
     name = env$pin_name,
     type = "rds",
-    title = paste(env$pin_name, "connectapi.dag"),
+    title = pin_title,
     description = pin_description,
     versioned = TRUE,
     tags = dag_tags

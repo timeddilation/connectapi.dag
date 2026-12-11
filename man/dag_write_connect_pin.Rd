@@ -15,11 +15,14 @@ dag_write_connect_pin(
 \arguments{
 \item{env}{A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}}
 
-\item{additional_tags}{A character vector of tags to include on the pin. "DAG" is always applied.}
+\item{additional_tags}{A character vector of tags to include on the pin.
+"DAG" is always applied. Missing and duplicate tags are dropped.}
 
-\item{pin_title}{Passed to pins::pin_write(title)}
+\item{pin_title}{The title of the pin, passed to \link[pins]{pin_write}.
+Defaults to the DAG's name followed by "connectapi.dag".}
 
-\item{pin_description}{Passed to pins::pin_write(description)}
+\item{pin_description}{A description of the pin, passed to
+\link[pins]{pin_write}.}
 
 \item{...}{arguments passed to \link[pins]{board_connect}}
 }
