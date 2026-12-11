@@ -21,7 +21,6 @@ Imports:
   plotly,
   stats,
   uuid
-RoxygenNote: 7.2.3
 Suggests: 
     knitr,
     rmarkdown,
@@ -29,3 +28,4 @@ Suggests:
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 URL: https://timeddilation.github.io/connectapi.dag/
+Config/roxygen2/version: 8.1.1
