@@ -10,7 +10,9 @@ Description: Orchestrates content published to 'Posit Connect', such as
     dependencies, and trigger rules similar to those of 'Apache Airflow'
     decide whether each task runs. Independent tasks can render
     concurrently, and a DAG can be saved with 'pins' and run on a schedule
-    from 'Posit Connect'.
+    from 'Posit Connect'. Tasks are rendered through the 'Posit Connect'
+    Server API, using 'connectapi'. The API documentation is hosted at
+    <https://docs.posit.co/connect/api/>.
 License: MIT + file LICENSE
 URL: https://github.com/timeddilation/connectapi.dag,
     https://timeddilation.github.io/connectapi.dag/
