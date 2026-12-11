@@ -34,19 +34,26 @@
 #'
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
 #' @param pin_name A scalar character of the name of the pin on the Connect Board
-#' @param file The name of the file that will be generated
+#' @param file The path of the Rmd file to write, for example
+#'   \code{paste0(env$pin_name, "_job.Rmd")}. There is no default, so nothing is
+#'   written unless you choose where it goes.
 #' @param ... Arguments passed to \link[pins]{board_connect}
 #'
+#' @return The text of the Rmd file, invisibly. Called for its side effect of
+#'   writing \code{file}.
+#'
 #' @examples
-#' \dontrun{
 #' task0 <- connect_task("task0", simulated = TRUE)
 #' task1 <- connect_task("task1", simulated = TRUE)
 #' task0 |> set_downstream(task1)
 #'
 #' my_dag <- connect_dag(name = "my_dag", task0, task1)
-#' dag_write_connect_pin(my_dag)
 #'
-#' dag_write_rmd(my_dag)
+#' # Both steps need a Posit Connect server and an API key, read from the
+#' # CONNECT_SERVER and CONNECT_API_KEY environment variables.
+#' \dontrun{
+#' dag_write_connect_pin(my_dag)
+#' dag_write_rmd(my_dag, file = file.path(tempdir(), "my_dag_job.Rmd"))
 #' }
 #'
 #' @importFrom glue glue
@@ -57,13 +64,15 @@
 dag_write_rmd <- function(
   env,
   pin_name = env$pin_name,
-  file = paste0(env$pin_name, "_job", ".Rmd"),
+  file,
   ...
 ) {
   stopifnot(
     inherits(env, "ConnectDAG"),
     is.character(pin_name),
-    length(pin_name) == 1
+    length(pin_name) == 1,
+    is.character(file),
+    length(file) == 1
   )
 
   pin_available <- pins::pin_exists(

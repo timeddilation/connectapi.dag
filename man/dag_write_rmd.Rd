@@ -4,21 +4,22 @@
 \alias{dag_write_rmd}
 \title{Write a deployable Rmd file for a ConnectDAG}
 \usage{
-dag_write_rmd(
-  env,
-  pin_name = env$pin_name,
-  file = paste0(env$pin_name, "_job", ".Rmd"),
-  ...
-)
+dag_write_rmd(env, pin_name = env$pin_name, file, ...)
 }
 \arguments{
 \item{env}{A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}}
 
 \item{pin_name}{A scalar character of the name of the pin on the Connect Board}
 
-\item{file}{The name of the file that will be generated}
+\item{file}{The path of the Rmd file to write, for example
+\code{paste0(env$pin_name, "_job.Rmd")}. There is no default, so nothing is
+written unless you choose where it goes.}
 
 \item{...}{Arguments passed to \link[pins]{board_connect}}
+}
+\value{
+The text of the Rmd file, invisibly. Called for its side effect of
+  writing \code{file}.
 }
 \description{
 Create an Rmd file you can deploy to Posit Connect to run your pinned DAG.
@@ -52,15 +53,17 @@ These versions keep a working history of each DAG's run,
 allowing you to load previous versions of the DAG.
 }
 \examples{
-\dontrun{
 task0 <- connect_task("task0", simulated = TRUE)
 task1 <- connect_task("task1", simulated = TRUE)
 task0 |> set_downstream(task1)
 
 my_dag <- connect_dag(name = "my_dag", task0, task1)
-dag_write_connect_pin(my_dag)
 
-dag_write_rmd(my_dag)
+# Both steps need a Posit Connect server and an API key, read from the
+# CONNECT_SERVER and CONNECT_API_KEY environment variables.
+\dontrun{
+dag_write_connect_pin(my_dag)
+dag_write_rmd(my_dag, file = file.path(tempdir(), "my_dag_job.Rmd"))
 }
 
 }

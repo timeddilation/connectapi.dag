@@ -1,5 +1,16 @@
-test_that("writes a file", {
-  # this function will stop if it fails authentication with a Posit Connect server
-  # Unsure how to write tests for this
-  expect_equal(2 * 2, 4)
+test_that("file has no default, so nothing is written to the working directory", {
+  dag0 <- connect_dag(name = "foo")
+
+  expect_error(dag_write_rmd(dag0), "file")
+})
+
+test_that("file must be a single path", {
+  dag0 <- connect_dag(name = "foo")
+
+  expect_error(dag_write_rmd(dag0, file = c("a.Rmd", "b.Rmd")))
+  expect_error(dag_write_rmd(dag0, file = 1))
+})
+
+test_that("env must be a ConnectDAG", {
+  expect_error(dag_write_rmd("foo", file = tempfile(fileext = ".Rmd")))
 })
