@@ -11,6 +11,9 @@ dag_set_task_timeout(env, seconds)
 
 \item{seconds}{A positive number of seconds, or NA to disable the timeout}
 }
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+}
 \description{
 Sets the maximum number of seconds any single task may run before the
 scheduler marks it as Failed and continues with the rest of the DAG. This

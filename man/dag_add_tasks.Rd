@@ -11,6 +11,9 @@ dag_add_tasks(env, ...)
 
 \item{...}{Any number of ConnectTask R6 environments created by \link[connectapi.dag]{connect_task}}
 }
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+}
 \description{
 Adds ConnectTask environments to an existing ConnectDAG
 }

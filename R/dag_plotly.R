@@ -7,6 +7,7 @@
 #' @param connect_dag A ConnectDAG R6 environment
 #'
 #' @return A plotly graph
+#' @keywords internal
 #'
 #' @examples
 #' task0 <- connect_task("task0", simulated = TRUE)

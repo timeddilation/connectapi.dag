@@ -1,13 +1,14 @@
 #' Validates a ConnectDAG is complete and can be executed
 #'
 #' A valid ConnectDAG has all tasks linked in a single network (no islands),
-#' and is a [graph] DAG.
+#' and has no circular dependencies.
 #' A DAG that is not valid will generate a warning message with the reason.
 #'
 #' @param env A ConnectDAG R6 environment
 #' @param verbose A logical, when TRUE (the default) a message will print to the console if valid
 #'
-#' @return A boolean indicating if it is valid or not
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'   Its \code{is_valid} field is \code{TRUE} when the DAG can be executed.
 #'
 #' @examples
 #' task1 <- connect_task("task1", simulated = TRUE)

@@ -10,6 +10,8 @@
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
 #' @param pin_name A scalar character you want to use for the pin name
 #'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'
 #' @examples
 #' my_dag <- connect_dag(name = "my_dag")
 #' my_dag |> dag_set_pin_name("pinned_dag_name")

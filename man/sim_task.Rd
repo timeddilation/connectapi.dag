@@ -23,7 +23,7 @@ Defaults to 0 (finishes immediately). Use a positive value to simulate a long-ru
 when testing concurrent DAG execution.}
 }
 \value{
-A SimTask E6 environment
+A SimTask R6 object, which inherits from ConnectTask.
 }
 \description{
 Simulates a connect task evaluation, with an optional probability for the task to fail.

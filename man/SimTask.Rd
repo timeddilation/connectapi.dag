@@ -3,6 +3,10 @@
 \name{SimTask}
 \alias{SimTask}
 \title{Class simulating a ConnectTask}
+\value{
+An \link[R6]{R6Class} generator. \code{SimTask$new()} returns a new
+  SimTask object. Most users create one with \link[connectapi.dag]{sim_task} instead.
+}
 \description{
 Class simulating a ConnectTask
 }

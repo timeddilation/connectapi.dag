@@ -15,9 +15,12 @@
 #' @section Details:
 #'
 #' This class validates a published content item on Posit Connect,
-#' and allows the user to render the item programatically.
+#' and allows the user to render the item programmatically.
 #' Additionally, other tasks may be set as dependencies or dependents
 #' for the purposes of creating a DAG.
+#'
+#' @return An \link[R6]{R6Class} generator. \code{ConnectTask$new()} returns a new
+#'   ConnectTask object. Most users create one with \link[connectapi.dag]{connect_task} instead.
 #'
 #' @importFrom R6 R6Class
 #' @importFrom connectapi content_item

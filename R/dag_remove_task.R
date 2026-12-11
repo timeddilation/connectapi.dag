@@ -3,7 +3,10 @@
 #' Removes a specified ConnectTask environment from a ConnectDAG environment.
 #'
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
-#' @param task A connectTask R6 environment created by \link[connectapi.dag]{connect_task}
+#' @param task A ConnectTask R6 environment created by \link[connectapi.dag]{connect_task}
+#'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'   A warning is raised if \code{task} is not part of the DAG.
 #'
 #' @examples
 #' task0 <- connect_task("task0", simulated = TRUE)

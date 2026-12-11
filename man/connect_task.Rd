@@ -32,7 +32,7 @@ A ConnectTask R6 Environment
 \description{
 This function generates an R6 class for a ConnectTask object.
 The object then has methods to add dependency and dependent tasks.
-Once tasks are added to a ConnectDag they may be executed.
+Once tasks are added to a ConnectDAG they may be executed.
 }
 \details{
 You can make other tasks dependency tasks by using \link[connectapi.dag]{set_upstream}.
@@ -46,17 +46,17 @@ All task trigger rules evaluate their immediate upstream tasks.
 For tasks further upstream of the immediate upstream tasks and their statuses are not considered.
 
 The following trigger rules are available:
-\itemize{
- \item{"all_success"} {All upstream tasks executed successfully.}
- \item{"all_failed"} {All upstream tasks failed during execution.}
- \item{"all_skipped"} {All upstream tasks skipped execution.}
- \item{"all_done"} {All upstream tasks completed evaluation. This includes skipped tasks.}
- \item{"one_success"} {At least one upstream task executed successfully.}
- \item{"one_failed"} {At least one upstream task failed during execution.}
- \item{"one_done"} {At least one upstream task completed evaluation. This includes skipped tasks.}
- \item{"none_failed"} {No upstream tasks failed. All other upstream tasks completed evaluation.}
- \item{"none_skipped"} {No upstream tasks skipped. All other upstream tasks completed evaluation.}
- \item{"always"} {Task will always run regardless of upstream task statuses.}
+\describe{
+ \item{\code{all_success}}{All upstream tasks executed successfully.}
+ \item{\code{all_failed}}{All upstream tasks failed during execution.}
+ \item{\code{all_skipped}}{All upstream tasks skipped execution.}
+ \item{\code{all_done}}{All upstream tasks completed evaluation. This includes skipped tasks.}
+ \item{\code{one_success}}{At least one upstream task executed successfully.}
+ \item{\code{one_failed}}{At least one upstream task failed during execution.}
+ \item{\code{one_done}}{At least one upstream task completed evaluation. This includes skipped tasks.}
+ \item{\code{none_failed}}{No upstream tasks failed. All other upstream tasks completed evaluation.}
+ \item{\code{none_skipped}}{No upstream tasks skipped. All other upstream tasks completed evaluation.}
+ \item{\code{always}}{Task will always run regardless of upstream task statuses.}
 }
 }
 \examples{

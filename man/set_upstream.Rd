@@ -2,7 +2,7 @@
 % Please edit documentation in R/set_upstream.R
 \name{set_upstream}
 \alias{set_upstream}
-\title{Sets dependency task(s) for a given ConnecTask}
+\title{Sets dependency task(s) for a given ConnectTask}
 \usage{
 set_upstream(env, ...)
 }
@@ -13,7 +13,7 @@ that you want to set upstream/dependency tasks for.}
 \item{...}{Any ConnectTasks to make upstream of `env`}
 }
 \value{
-Does not return anything, it modified to ConnecTask Environment in-place
+The ConnectTask \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
 }
 \description{
 Tasks upstream from a given Connect Task must complete evaluation before the task runs.

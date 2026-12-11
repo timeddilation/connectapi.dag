@@ -22,6 +22,9 @@
 #' This class is used heavily in tests when it is desirable to force
 #' an upstream task failure.
 #'
+#' @return An \link[R6]{R6Class} generator. \code{SimTask$new()} returns a new
+#'   SimTask object. Most users create one with \link[connectapi.dag]{sim_task} instead.
+#'
 #' @importFrom R6 R6Class
 #'
 #' @family R6 classes
@@ -124,7 +127,7 @@ SimTask <- R6::R6Class(
 #'   Defaults to 0 (finishes immediately). Use a positive value to simulate a long-running render
 #'   when testing concurrent DAG execution.
 #'
-#' @return A SimTask E6 environment
+#' @return A SimTask R6 object, which inherits from ConnectTask.
 #'
 #' @examples
 #' sim_task0 <- sim_task("foo", trigger_rule = "always", fail_prob = 0)

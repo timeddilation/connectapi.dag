@@ -11,6 +11,9 @@ dag_set_poll_interval(env, seconds)
 
 \item{seconds}{A positive number of seconds}
 }
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+}
 \description{
 Sets how many seconds the scheduler sleeps between poll cycles while tasks are
 running. Lower values make the DAG notice finished tasks sooner at the cost of

@@ -3,6 +3,10 @@
 \name{ConnectDAG}
 \alias{ConnectDAG}
 \title{Class representing a DAG of Connect Tasks}
+\value{
+An \link[R6]{R6Class} generator. \code{ConnectDAG$new()} returns a new
+  ConnectDAG object. Most users create one with \link[connectapi.dag]{connect_dag} instead.
+}
 \description{
 Class representing a DAG of Connect Tasks
 }

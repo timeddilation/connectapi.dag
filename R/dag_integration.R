@@ -1,6 +1,9 @@
 #' DAG functions integration validation
 #'
 #' Validates functional workflow for declaring dags
+#'
+#' @return A valid ConnectDAG of four simulated tasks.
+#' @keywords internal
 
 dag_integration <- function() {
   task0 <- connect_task("task0", simulated = TRUE)

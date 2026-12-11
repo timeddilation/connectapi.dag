@@ -11,6 +11,9 @@ dag_set_name(env, name)
 
 \item{name}{A scalar character of the name you want to set for the DAG}
 }
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+}
 \description{
 DAG names are used as identifiers for the DAG when using pins.
 }

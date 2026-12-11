@@ -13,6 +13,11 @@ dag_run(env, verbose = FALSE, max_concurrent = NULL)
 
 \item{max_concurrent}{An optional override for the DAG's `max_concurrent` field, applied to this run only}
 }
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+  After the run, each task's \code{status} field holds its outcome;
+  use \link[connectapi.dag]{dag_as_df} to see them all at once.
+}
 \description{
 Executes Posit Connect Tasks, ensuring dependency tasks run before dependents.
 Independent tasks may run concurrently when the DAG's `max_concurrent` is

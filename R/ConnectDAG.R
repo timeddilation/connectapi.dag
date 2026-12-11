@@ -15,6 +15,9 @@
 #' It can then be validated to ensure it is in fact a Directed Acyclic Graph.
 #' Once validated, the DAG can orchestrate tasks in Posit Connect.
 #'
+#' @return An \link[R6]{R6Class} generator. \code{ConnectDAG$new()} returns a new
+#'   ConnectDAG object. Most users create one with \link[connectapi.dag]{connect_dag} instead.
+#'
 #' @importFrom R6 R6Class
 #' @importFrom uuid UUIDgenerate
 #' @importFrom purrr pluck
@@ -369,7 +372,7 @@ ConnectDAG <- R6::R6Class(
       if (missing_tasks) {
         warning(paste(
           "A task is linked as either upstream or downstream of a provided task,",
-          "but was not added explictely to the DAG: ",
+          "but was not added explicitly to the DAG: ",
           paste0(task_node_guids[!task_node_guids %in% task_list_guids], collapse = ", ")
         ))
       }

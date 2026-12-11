@@ -11,6 +11,9 @@ dag_set_max_concurrent(env, n)
 
 \item{n}{A positive integer giving the maximum number of simultaneously running tasks}
 }
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+}
 \description{
 Controls how many tasks the DAG may run at the same time when executed.
 The default is 1, which runs tasks sequentially. Because the rendering work

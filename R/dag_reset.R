@@ -13,6 +13,10 @@
 #'
 #'
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
+#'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'   Every task is back in the Pending status and the DAG can run again.
+#'
 #' @examples
 #' task0 <- connect_task("task0", simulated = TRUE)
 #' task1 <- connect_task("task1", simulated = TRUE)

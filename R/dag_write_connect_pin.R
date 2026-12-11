@@ -27,13 +27,20 @@
 #' @param pin_description Passed to pins::pin_write(description)
 #' @param ... arguments passed to \link[pins]{board_connect}
 #'
+#' @return The full name of the new pin version, invisibly, as returned by
+#'   \link[pins]{pin_write}. Called for its side effect of writing the DAG to a
+#'   pin board on Posit Connect.
+#'
 #' @examples
-#' \dontrun{
 #' task0 <- connect_task("task0", simulated = TRUE)
 #' task1 <- connect_task("task1", simulated = TRUE)
 #' task0 |> set_downstream(task1)
 #'
 #' my_dag <- connect_dag(name = "my_dag", task0, task1)
+#'
+#' # Writing the pin needs a Posit Connect server and an API key, read from the
+#' # CONNECT_SERVER and CONNECT_API_KEY environment variables.
+#' \dontrun{
 #' dag_write_connect_pin(my_dag)
 #' }
 #'
