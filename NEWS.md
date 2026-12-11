@@ -1,3 +1,32 @@
+# connectapi.dag 0.3.0
+
+First release on CRAN.
+
+## Breaking changes
+
+* `dag_write_rmd()` no longer has a default `file`. Pass the path of the Rmd
+  file to write, for example `file = paste0(dag$pin_name, "_job.Rmd")`. CRAN
+  policy does not allow functions to write to the working directory unless the
+  user asks.
+
+## Documentation
+
+* New vignettes: "Connect DAGs" covers building, validating, running and
+  plotting DAGs, concurrency, timeouts and common patterns. "Scheduling DAGs
+  on Posit Connect" covers running a DAG on a schedule.
+* The "Connect Tasks" vignette is rewritten. It now lists all five task
+  statuses and describes `fail_prob` correctly: 0 never fails, 1 always fails.
+* Every exported function documents its return value. `dag_validate()`,
+  `set_upstream()` and `set_downstream()` are now documented as returning their
+  input invisibly, which is what they have always done.
+
+## Other changes
+
+* DAG validation uses `igraph::is_dag()` and `igraph::is_connected()` in place
+  of `is.dag()` and `is.connected()`, which are deprecated in igraph 2.0.0.
+  Validating a DAG no longer gives deprecation warnings.
+* Fixed a typo in the warning for a linked task that was not added to the DAG.
+
 # connectapi.dag 0.2.0
 
 ## New features
