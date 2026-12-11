@@ -12,7 +12,7 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 This package allows for the creation of DAGs, inspired by Apache
 Airflow, for content items published to [Posit
 Connect](https://docs.posit.co/rsc/). It leverages the existing
-[connectapi](https://github.com/rstudio/connectapi) package to make API
+[connectapi](https://github.com/posit-dev/connectapi) package to make API
 calls to your Posit Server, and adds syntax similar to Airflow’s python
 package for defining your DAGs.
 
@@ -46,7 +46,7 @@ devtools::install_github("timeddilation/connectapi.dag")
 ## Getting Started
 
 Before starting here, it is highly recommended you familiarize yourself
-with [connectapi](https://github.com/rstudio/connectapi) briefly. The
+with [connectapi](https://github.com/posit-dev/connectapi) briefly. The
 most important aspect to understand is how the client is created. By
 default, this package looks for environment variables containing the
 secrets required to connect to your Posit Connect server.
@@ -246,7 +246,7 @@ and *Skipped*. A task will be skipped if it’s *trigger_rule* requirement
 is not met. While a task is rendering it is shown as *Running*.
 
 If you ever run into issues executing a DAG, it may be useful to plot
-the DAG to see where the issue arrised.
+the DAG to see where the issue arose.
 
 #### Concurrent Execution
 
