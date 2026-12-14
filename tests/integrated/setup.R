@@ -5,6 +5,14 @@ if (!nzchar(Sys.getenv("CONNECT_SERVER")) || !nzchar(Sys.getenv("CONNECT_API_KEY
   )
 }
 
+if (!startsWith(Sys.getenv("CONNECT_SERVER"), "http://localhost:")) {
+  stop(
+    "CONNECT_SERVER is ", Sys.getenv("CONNECT_SERVER"), ", not a local ",
+    "container. The integration tests deploy content, so they run only ",
+    "against the container that tests/integrated/run.sh starts."
+  )
+}
+
 client <- connectapi::connect() |> suppressMessages()
 
 probe_guids <- list(

@@ -19,6 +19,10 @@ if [[ -z "$license" || ! -f "$license" ]]; then
   exit 1
 fi
 
+# R lets ~/.Renviron override the environment, so a CONNECT_SERVER there would
+# send every deployment to that server instead of the container.
+export R_ENVIRON_USER=/dev/null
+
 # load_package = "source" would load only tests/testthat's helpers, so the
 # package is loaded first and the helpers here are sourced by test_dir().
 uvx --from git+https://github.com/posit-dev/with-connect.git with-connect \
