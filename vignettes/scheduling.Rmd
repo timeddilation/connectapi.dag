@@ -99,8 +99,8 @@ thing that schedules the tasks in its DAG.
 ## Permissions
 
 The orchestrator renders each task with the API key in its
-`CONNECT_API_KEY` environment variable (or the variables named by `prefix`,
-see `vignette("connect-tasks")`). Set the variable on the orchestrator's
+`CONNECT_API_KEY` environment variable (or the variable named by
+`api_key_env` or `prefix`, see `vignette("connect-tasks")`). Set the variable on the orchestrator's
 content in Connect. The key's owner must be allowed to render every task's
 content, for example as its owner or a collaborator.
 
@@ -217,7 +217,7 @@ board needs other settings.
 
 To change a pinned DAG, build it again and write the pin again.
 
-A pinned DAG is a saved copy of the R objects, and each task stores its
-connection to Connect, including its API key. Anyone who can read the pin can
-read those details. Keep the pin's access limited to the people who manage
-the DAG.
+A pinned DAG is a saved copy of the R objects. Each task stores the server URL
+and the name of its API key variable, but not the key. The scheduled document
+reads the key from that variable when it runs, so set the variable on the
+document in Connect, as in [Permissions](#permissions).

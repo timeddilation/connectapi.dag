@@ -39,7 +39,7 @@ library(connectapi.dag)
 refresh_sales <- connect_task("1f6c9a82-0177-47fa-a27c-be090b39dca7")
 ```
 
-`connect_task()` connects to the server with `connectapi::connect()`, finds
+`connect_task()` connects to the server with `connectapi`, finds
 the content item, and uses the content's title as the task's name. It stops
 with an error if the GUID is not found. It warns if the content is not a
 rendered document (for example an API or a Shiny app), because only rendered
@@ -56,6 +56,20 @@ CONNECT_API_KEY=your-api-key
 
 The API key must belong to a user who is allowed to render each task's
 content, such as its owner or a collaborator.
+
+A task keeps the server URL and the *name* of the variable that holds the
+key, not the key itself. It reads the key from that variable each time it
+calls Connect. A task or DAG that you save, or pin with
+`dag_write_connect_pin()`, therefore holds no API key, and the variable must
+be set in every session that runs it. To use a key from a different
+variable, give its name in `api_key_env`:
+
+```{r, eval = FALSE}
+refresh <- connect_task(
+  "1f6c9a82-0177-47fa-a27c-be090b39dca7",
+  api_key_env = "REPORTING_API_KEY"
+)
+```
 
 ## Simulated tasks
 
@@ -239,8 +253,8 @@ how a DAG behaves when different tasks fail.
 
 # Tasks on more than one server
 
-Each task holds its own connection, so one DAG can render content on several
-Connect servers. The `prefix` argument picks which environment variables a
+Each task has its own server and API key variable, so one DAG can render
+content on several Connect servers. The `prefix` argument picks which environment variables a
 task reads. With `prefix = "CONNECT_STAGING"`, the task reads
 `CONNECT_STAGING_SERVER` and `CONNECT_STAGING_API_KEY`:
 
@@ -252,4 +266,5 @@ staging_refresh <- connect_task(
 )
 ```
 
-You can also pass `server` and `api_key` directly.
+You can also pass `server` and `api_key_env` directly. `api_key_env` takes
+the name of an environment variable, never the key.

@@ -8,7 +8,7 @@ connect_task(
   guid,
   trigger_rule = trigger_options,
   server = Sys.getenv(paste0(prefix, "_SERVER"), NA_character_),
-  api_key = Sys.getenv(paste0(prefix, "_API_KEY"), NA_character_),
+  api_key_env = paste0(prefix, "_API_KEY"),
   prefix = "CONNECT",
   simulated = FALSE
 )
@@ -20,9 +20,12 @@ connect_task(
 
 \item{server}{The URL for accessing Posit Connect. Defaults to environment variable CONNECT_SERVER}
 
-\item{api_key}{The API Key to authenticate to Posit Connect with. Defaults to environment variable CONNECT_API_KEY}
+\item{api_key_env}{The name of the environment variable that holds the API
+key for \code{server}. Defaults to "CONNECT_API_KEY". Give the name, not the key.}
 
-\item{prefix}{The prefix used to determine environment variables}
+\item{prefix}{The prefix used to determine the default \code{server} and
+\code{api_key_env}. With \code{prefix = "CONNECT_STAGING"}, the server is read from
+CONNECT_STAGING_SERVER and the key from CONNECT_STAGING_API_KEY.}
 
 \item{simulated}{A simulated connect task does not validate with a connect server nor executes any connect jobs}
 }
@@ -58,6 +61,12 @@ The following trigger rules are available:
  \item{\code{none_skipped}}{No upstream tasks skipped. All other upstream tasks completed evaluation.}
  \item{\code{always}}{Task will always run regardless of upstream task statuses.}
 }
+
+The task stores \code{server} and the name in \code{api_key_env}, never the API key.
+The key is read from that environment variable each time the task calls
+Posit Connect, so a task saved with \link[base]{saveRDS} or
+\link[connectapi.dag]{dag_write_connect_pin} holds no credentials. The
+variable must be set in every session that runs the task.
 }
 \examples{
 task0 <- connect_task("task1", trigger_rule = "all_done", simulated = TRUE)

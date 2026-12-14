@@ -30,11 +30,20 @@
 #'  \item{\code{always}}{Task will always run regardless of upstream task statuses.}
 #' }
 #'
+#' The task stores \code{server} and the name in \code{api_key_env}, never the API key.
+#' The key is read from that environment variable each time the task calls
+#' Posit Connect, so a task saved with \link[base]{saveRDS} or
+#' \link[connectapi.dag]{dag_write_connect_pin} holds no credentials. The
+#' variable must be set in every session that runs the task.
+#'
 #' @param guid A scalar character of the guid for the content deployed to Posit Connect
 #' @param trigger_rule A scalar character that defines state of dependency (upstream) tasks must be in to execute. See details.
 #' @param server The URL for accessing Posit Connect. Defaults to environment variable CONNECT_SERVER
-#' @param api_key The API Key to authenticate to Posit Connect with. Defaults to environment variable CONNECT_API_KEY
-#' @param prefix The prefix used to determine environment variables
+#' @param api_key_env The name of the environment variable that holds the API
+#'   key for \code{server}. Defaults to "CONNECT_API_KEY". Give the name, not the key.
+#' @param prefix The prefix used to determine the default \code{server} and
+#'   \code{api_key_env}. With \code{prefix = "CONNECT_STAGING"}, the server is read from
+#'   CONNECT_STAGING_SERVER and the key from CONNECT_STAGING_API_KEY.
 #' @param simulated A simulated connect task does not validate with a connect server nor executes any connect jobs
 #'
 #' @return A ConnectTask R6 Environment
@@ -43,14 +52,13 @@
 #' task0 <- connect_task("task1", trigger_rule = "all_done", simulated = TRUE)
 #' task0
 #'
-#' @importFrom connectapi connect
 #' @export
 
 connect_task <- function(
     guid,
     trigger_rule = trigger_options,
     server = Sys.getenv(paste0(prefix, "_SERVER"), NA_character_),
-    api_key = Sys.getenv(paste0(prefix, "_API_KEY"), NA_character_),
+    api_key_env = paste0(prefix, "_API_KEY"),
     prefix = "CONNECT",
     simulated = FALSE
 ) {
@@ -58,21 +66,15 @@ connect_task <- function(
   stopifnot(
     is.character(guid),
     is.character(trigger_rule),
+    is.character(api_key_env),
+    length(api_key_env) == 1,
+    !is.na(api_key_env),
+    nzchar(api_key_env),
     is.logical(simulated)
   )
   trigger_rule <- match.arg(trigger_rule, trigger_options)
   # if simulating, do not create a connection to the server
   if (simulated) return(SimTask$new(guid, trigger_rule, fail_prob = 0))
-  # connect to server
-  connect_server <-
-    connectapi::connect(server = server, api_key = api_key) |>
-    suppressMessages() |>
-    suppressWarnings()
-
-  stopifnot(
-    inherits(connect_server, "R6"),
-    inherits(connect_server, "Connect")
-  )
   # create task
-  return(ConnectTask$new(guid, trigger_rule, connect_server))
+  return(ConnectTask$new(guid, trigger_rule, server, api_key_env))
 }

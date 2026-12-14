@@ -69,6 +69,7 @@ Other R6 classes:
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
   <li><span class="pkg-link" data-pkg="connectapi.dag" data-topic="ConnectTask" data-id="can_run"><a href='../../connectapi.dag/html/ConnectTask.html#method-ConnectTask-can_run'><code>ConnectTask$can_run()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="connectapi.dag" data-topic="ConnectTask" data-id="connect_client"><a href='../../connectapi.dag/html/ConnectTask.html#method-ConnectTask-connect_client'><code>ConnectTask$connect_client()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="connectapi.dag" data-topic="ConnectTask" data-id="df_row"><a href='../../connectapi.dag/html/ConnectTask.html#method-ConnectTask-df_row'><code>ConnectTask$df_row()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="connectapi.dag" data-topic="ConnectTask" data-id="execute"><a href='../../connectapi.dag/html/ConnectTask.html#method-ConnectTask-execute'><code>ConnectTask$execute()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="connectapi.dag" data-topic="ConnectTask" data-id="link_task"><a href='../../connectapi.dag/html/ConnectTask.html#method-ConnectTask-link_task'><code>ConnectTask$link_task()</code></a></span></li>

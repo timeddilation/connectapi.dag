@@ -7,7 +7,8 @@
 #' task <- ConnectTask$new(
 #'   guid = "1f6c9a82-0177-47fa-a27c-be090b39dca7",
 #'   trigger_rule = "always",
-#'   connect_server = connectapi::connect()
+#'   server = Sys.getenv("CONNECT_SERVER"),
+#'   api_key_env = "CONNECT_API_KEY"
 #' )
 #' task$execute()
 #' }
@@ -19,11 +20,17 @@
 #' Additionally, other tasks may be set as dependencies or dependents
 #' for the purposes of creating a DAG.
 #'
+#' The task stores the server URL and the name of the environment variable
+#' that holds the API key, never the key itself. Each call to Connect reads the
+#' key from that variable, so a task that is saved or pinned holds no
+#' credentials, and the variable must be set wherever the task runs.
+#'
 #' @return An \link[R6]{R6Class} generator. \code{ConnectTask$new()} returns a new
 #'   ConnectTask object. Most users create one with \link[connectapi.dag]{connect_task} instead.
 #'
 #' @importFrom R6 R6Class
 #' @importFrom connectapi content_item
+#' @importFrom connectapi Connect
 #' @importFrom connectapi get_variant_default
 #' @importFrom connectapi variant_render
 #' @importFrom igraph graph_from_data_frame
@@ -50,14 +57,10 @@ ConnectTask <- R6::R6Class(
     downstream_tasks = list(),
     #' @field task_graph An igraph object of this task, and its immediate upstream and downstream tasks
     task_graph = NULL,
-    #' @field connect_server An Connect R6 env generated from connectapi::connect()
-    connect_server = NA,
-    #' @field connect_content_item A ContentItem R6 env generated from connectapi::content_item()
-    connect_content_item = NA,
-    #' @field connect_variant A TaskVariant R6 env generated from connectapi::get_variant_default()
-    connect_variant = NA,
-    #' @field connect_rendering A VariantRender R6 env generated from connectapi::variant_render()
-    connect_rendering = NA,
+    #' @field server The URL of the Posit Connect server that hosts the content
+    server = NA_character_,
+    #' @field api_key_env The name of the environment variable that holds the API key for \code{server}
+    api_key_env = NA_character_,
     #' @field app_mode The type of content being rendered on Posit Connect
     app_mode = NA_character_,
     #' @field poll_task_id The task id of the active rendering, cached when the task is dispatched
@@ -74,27 +77,28 @@ ConnectTask <- R6::R6Class(
     #' @description Initializes a new ConnectTask
     #' @param guid A scalar character of the guid for the content deployed to Posit Connect
     #' @param trigger_rule A scalar character that defines state of dependency (upstream) tasks must be in to execute
-    #' @param connect_server A \link[connectapi]{connect} environment with a connection to the Connect server
-    initialize = function(guid, trigger_rule = "all_success", connect_server) {
+    #' @param server The URL of the Posit Connect server
+    #' @param api_key_env The name of the environment variable that holds the API key for \code{server}
+    initialize = function(guid, trigger_rule = "all_success", server, api_key_env = "CONNECT_API_KEY") {
       trigger_rule <- match.arg(trigger_rule, trigger_options)
-      stopifnot(inherits(connect_server, "Connect"))
 
       self$guid <- guid
       self$status <- "Pending"
       self$trigger_rule <- trigger_rule
-      self$connect_server <- connect_server
+      self$server <- server
+      self$api_key_env <- api_key_env
 
-      tryCatch(
-        self$connect_content_item <-
-          connectapi::content_item(self$connect_server, self$guid),
+      client <- self$connect_client()
+      content_item <- tryCatch(
+        connectapi::content_item(client, self$guid),
         error = function(e) stop(paste(
           "Could not locate a content with guid", self$guid,
-          "on server", self$connect_server$server,
+          "on server", self$server,
           "\n", e
         ))
       )
 
-      self$app_mode <- self$connect_content_item$content$app_mode
+      self$app_mode <- content_item$content$app_mode
       known_valid_app_modes <- c("jupyter-static", "rmd-static", "quarto-static")
 
       if (!self$app_mode %in% known_valid_app_modes) {
@@ -108,8 +112,19 @@ ConnectTask <- R6::R6Class(
         ))
       }
 
-      self$name <-
-        self$connect_content_item$content$title
+      self$name <- content_item$content$title
+    },
+
+    #' @description
+        #' Creates a \code{connectapi} Connect client for this task's server.
+        #'
+        #' The API key is read from the environment variable named by
+        #' \code{api_key_env} on every call, and the client is not kept, so the
+        #' task never holds the key. Creating the client sends no request.
+        #' An error is raised if the variable is not set.
+    #' @return A Connect R6 object from \code{connectapi}
+    connect_client = function() {
+      new_connect_client(self$server, self$api_key_env)
     },
 
     #' @description Displays summary of environment in console.
@@ -129,8 +144,6 @@ ConnectTask <- R6::R6Class(
     #' @description Resets the task to an initial state, read to be executed
     reset = function() {
       self$status <- "Pending"
-      self$connect_variant <- NA
-      self$connect_rendering <- NA
       self$poll_task_id <- NA_character_
       self$poll_first <- 0L
       self$poll_output <- NA_character_
@@ -289,13 +302,14 @@ ConnectTask <- R6::R6Class(
     dispatch = function(verbose = FALSE) {
       if (verbose) message(paste("Starting task", self$name))
 
-      self$connect_variant <-
-        connectapi::get_variant_default(self$connect_content_item) |>
+      content_item <- connectapi::content_item(self$connect_client(), self$guid)
+      variant <-
+        connectapi::get_variant_default(content_item) |>
         suppressWarnings()
 
       tryCatch({
-        self$connect_rendering <- connectapi::variant_render(self$connect_variant)
-        self$poll_task_id <- self$connect_rendering$get_task()$task_id
+        rendering <- connectapi::variant_render(variant)
+        self$poll_task_id <- rendering$get_task()$task_id
         self$dispatch_time <- Sys.time()
         self$status <- "Running"
       }, error = function(e) {
@@ -327,7 +341,7 @@ ConnectTask <- R6::R6Class(
     #' @param error_threshold Consecutive transient poll errors tolerated before the task is failed.
     poll_once = function(wait = 0, verbose = FALSE, error_threshold = 3L) {
       task_data <- tryCatch(
-        self$connect_rendering$get_connect()$task(
+        self$connect_client()$task(
           self$poll_task_id,
           first = self$poll_first,
           wait = wait

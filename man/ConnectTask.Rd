@@ -16,7 +16,8 @@ Class representing a Task published to Connect
 task <- ConnectTask$new(
   guid = "1f6c9a82-0177-47fa-a27c-be090b39dca7",
   trigger_rule = "always",
-  connect_server = connectapi::connect()
+  server = Sys.getenv("CONNECT_SERVER"),
+  api_key_env = "CONNECT_API_KEY"
 )
 task$execute()
 }
@@ -29,6 +30,11 @@ This class validates a published content item on Posit Connect,
 and allows the user to render the item programmatically.
 Additionally, other tasks may be set as dependencies or dependents
 for the purposes of creating a DAG.
+
+The task stores the server URL and the name of the environment variable
+that holds the API key, never the key itself. Each call to Connect reads the
+key from that variable, so a task that is saved or pinned holds no
+credentials, and the variable must be set wherever the task runs.
 }
 
 \seealso{
@@ -54,13 +60,9 @@ Other R6 classes:
 
     \item{\code{task_graph}}{An igraph object of this task, and its immediate upstream and downstream tasks}
 
-    \item{\code{connect_server}}{An Connect R6 env generated from connectapi::connect()}
+    \item{\code{server}}{The URL of the Posit Connect server that hosts the content}
 
-    \item{\code{connect_content_item}}{A ContentItem R6 env generated from connectapi::content_item()}
-
-    \item{\code{connect_variant}}{A TaskVariant R6 env generated from connectapi::get_variant_default()}
-
-    \item{\code{connect_rendering}}{A VariantRender R6 env generated from connectapi::variant_render()}
+    \item{\code{api_key_env}}{The name of the environment variable that holds the API key for \code{server}}
 
     \item{\code{app_mode}}{The type of content being rendered on Posit Connect}
 
@@ -80,6 +82,7 @@ Other R6 classes:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-ConnectTask-initialize}{\code{ConnectTask$new()}}
+    \item \href{#method-ConnectTask-connect_client}{\code{ConnectTask$connect_client()}}
     \item \href{#method-ConnectTask-print}{\code{ConnectTask$print()}}
     \item \href{#method-ConnectTask-reset}{\code{ConnectTask$reset()}}
     \item \href{#method-ConnectTask-df_row}{\code{ConnectTask$df_row()}}
@@ -103,7 +106,12 @@ Other R6 classes:
   Initializes a new ConnectTask
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ConnectTask$new(guid, trigger_rule = "all_success", connect_server)}
+    \preformatted{ConnectTask$new(
+  guid,
+  trigger_rule = "all_success",
+  server,
+  api_key_env = "CONNECT_API_KEY"
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -111,9 +119,30 @@ Other R6 classes:
     \describe{
       \item{\code{guid}}{A scalar character of the guid for the content deployed to Posit Connect}
       \item{\code{trigger_rule}}{A scalar character that defines state of dependency (upstream) tasks must be in to execute}
-      \item{\code{connect_server}}{A \link[connectapi]{connect} environment with a connection to the Connect server}
+      \item{\code{server}}{The URL of the Posit Connect server}
+      \item{\code{api_key_env}}{The name of the environment variable that holds the API key for \code{server}}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ConnectTask-connect_client"></a>}}
+\if{latex}{\out{\hypertarget{method-ConnectTask-connect_client}{}}}
+\subsection{\code{ConnectTask$connect_client()}}{
+  Creates a \code{connectapi} Connect client for this task's server.
+
+The API key is read from the environment variable named by
+\code{api_key_env} on every call, and the client is not kept, so the
+task never holds the key. Creating the client sends no request.
+An error is raised if the variable is not set.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectTask$connect_client()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A Connect R6 object from \code{connectapi}
   }
 }
 

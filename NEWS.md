@@ -4,6 +4,18 @@ First release on CRAN.
 
 ## Breaking changes
 
+* Tasks no longer store the Posit Connect API key. `connect_task()` replaces
+  the `api_key` argument with `api_key_env`, the *name* of the environment
+  variable that holds the key (default `"CONNECT_API_KEY"`, or the one named
+  by `prefix`). The task reads the key from that variable each time it calls
+  Connect, so a saved or pinned DAG holds no credentials. The variable must be
+  set in every session that runs the DAG.
+  `ConnectTask$new()` takes `server` and `api_key_env` in place of
+  `connect_server`, and the `connect_server`, `connect_content_item`,
+  `connect_variant` and `connect_rendering` fields are removed.
+* DAGs pinned with earlier versions contain the API key of every task, in
+  every pin version. Write those pins again with this version, delete the old
+  pin versions, and rotate the keys.
 * `dag_write_rmd()` no longer has a default `file`. Pass the path of the Rmd
   file to write, for example `file = paste0(dag$pin_name, "_job.Rmd")`. CRAN
   policy does not allow functions to write to the working directory unless the
