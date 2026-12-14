@@ -28,11 +28,22 @@ jobs:
 
       - name: Test coverage
         run: |
-          covr::codecov(
+          cov <- covr::package_coverage(
             quiet = FALSE,
             clean = FALSE,
             install_path = file.path(Sys.getenv("RUNNER_TEMP"), "package")
           )
+          print(cov)
+
+          coverage <- covr::coverage_to_list(cov)
+          summary <- c(
+            sprintf("## Test coverage: %.1f%%", coverage$totalcoverage),
+            "",
+            "| File | Coverage |",
+            "|:-----|---------:|",
+            sprintf("| %s | %.1f%% |", names(coverage$filecoverage), coverage$filecoverage)
+          )
+          cat(summary, file = Sys.getenv("GITHUB_STEP_SUMMARY"), sep = "\n", append = TRUE)
         shell: Rscript {0}
 
       - name: Show testthat output
