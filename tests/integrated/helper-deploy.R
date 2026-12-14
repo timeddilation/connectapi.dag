@@ -108,3 +108,116 @@ uncompressed_file_bytes <- function(path) {
   on.exit(close(con), add = TRUE)
   readBin(con, "raw", 1e7)
 }
+
+#' The address of Posit Connect inside its container
+#'
+#' The container's configuration sets Server.Address to this, and Connect
+#' listens on port 3939 there. From this machine, with-connect may publish
+#' Connect on another port.
+CONTAINER_CONNECT_SERVER <- "http://localhost:3939"
+
+#' Point every task of a DAG at Connect's address inside its container
+#'
+#' A DAG that Connect runs, from a scheduled document, calls Connect from
+#' inside the container. Tasks created on this machine store the address used
+#' here, which may have a different port.
+#'
+#' @param dag A ConnectDAG.
+#' @return The DAG, invisibly.
+use_container_address <- function(dag) {
+  for (task in dag$tasks) task$server <- CONTAINER_CONNECT_SERVER
+  invisible(dag)
+}
+
+#' The root of the package source, two directories above these tests
+package_root <- function() {
+  normalizePath(test_path("..", ".."))
+}
+
+#' Load connectapi.dag from a bundled source tarball instead of a repository
+#'
+#' Connect installs the packages of a deployment from package repositories,
+#' and this working tree is not in one. The document's
+#' `library(connectapi.dag)` line is replaced with code that installs the
+#' tarball next to it into a temporary library. The package name is passed as
+#' a variable so rsconnect does not try to record connectapi.dag itself.
+#'
+#' @param rmd The path of the document written by dag_write_rmd().
+#' @return The path, invisibly.
+use_bundled_package <- function(rmd) {
+  lines <- readLines(rmd)
+  target <- which(trimws(lines) == "library(connectapi.dag)")
+  stopifnot(length(target) == 1)
+
+  install_lines <- c(
+    'dag_lib <- file.path(tempdir(), "connectapi.dag-lib")',
+    "dir.create(dag_lib, showWarnings = FALSE)",
+    'tarball <- list.files(pattern = "^connectapi[.]dag_.*[.]tar[.]gz$")',
+    'install.packages(tarball, lib = dag_lib, repos = NULL, type = "source", quiet = TRUE)',
+    'dag_package <- "connectapi.dag"',
+    "library(dag_package, lib.loc = dag_lib, character.only = TRUE)"
+  )
+  lines <- append(lines[-target], install_lines, after = target - 1)
+  writeLines(lines, rmd)
+  invisible(rmd)
+}
+
+#' Write a file that loads connectapi.dag's imports, so rsconnect records them
+#'
+#' @param dir The bundle directory.
+#' @return The path of the file, invisibly.
+write_dependency_file <- function(dir) {
+  imports <- read.dcf(file.path(package_root(), "DESCRIPTION"), fields = "Imports")[1, 1]
+  packages <- trimws(sub("[(].*", "", strsplit(imports, ",")[[1]]))
+  packages <- setdiff(packages, rownames(installed.packages(priority = "base")))
+
+  path <- file.path(dir, "dependencies.R")
+  writeLines(paste0("library(", c(packages, "rmarkdown"), ")"), path)
+  invisible(path)
+}
+
+#' Deploy the document that dag_write_rmd() writes for a pinned DAG
+#'
+#' This is the document a user publishes and schedules. Its only change is
+#' that it loads connectapi.dag from a tarball of this working tree. The API
+#' key is set on the content before its first render, as the scheduling
+#' vignette describes, and deploying renders it once.
+#'
+#' @param client A connectapi Connect client.
+#' @param dag A ConnectDAG that is already pinned.
+#' @param name The content name, also used as its title.
+#' @return The GUID of the deployed document.
+deploy_orchestrator <- function(client, dag, name) {
+  dir <- tempfile("orchestrator-")
+  dir.create(dir)
+
+  rmd <- file.path(dir, "index.Rmd")
+  dag_write_rmd(dag, file = rmd) |> suppressMessages()
+  use_bundled_package(rmd)
+  pkgbuild::build(package_root(), dest_path = dir, vignettes = FALSE, manual = FALSE, quiet = TRUE)
+  write_dependency_file(dir)
+  rsconnect::writeManifest(dir, appPrimaryDoc = "index.Rmd", quiet = TRUE)
+
+  env_vars <- list(CONNECT_API_KEY = Sys.getenv("CONNECT_API_KEY"))
+  bundle <- connectapi::bundle_dir(dir) |> suppressMessages()
+  deployment <- connectapi::deploy(
+    client, bundle, name = name, title = name,
+    .pre_deploy = connectapi::set_environment_new(content, !!!env_vars)
+  ) |>
+    suppressMessages()
+  connectapi::poll_task(deployment, callback = NULL)
+
+  deployment$content$guid
+}
+
+#' Render a deployed document again, as its schedule would, and wait for it
+#'
+#' @param client A connectapi Connect client.
+#' @param guid The document's GUID.
+#' @return The finished render task, invisibly.
+rerender <- function(client, guid) {
+  connectapi::content_item(client, guid) |>
+    connectapi::content_render() |>
+    connectapi::poll_task(callback = NULL) |>
+    invisible()
+}
