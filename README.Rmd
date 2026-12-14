@@ -41,10 +41,9 @@ fails you may not want dependent tasks to run at all.
 
 ## Disclaimer
 
-Because this package relies entirely the `connectapi` to interact with
+Because this package relies entirely on `connectapi` to interact with
 your Posit Connect Server, all of the same disclaimers that package
-states are applicable here as well. The `connectapi` package is itself
-experimental.
+states are applicable here as well.
 
 ## Installation
 
