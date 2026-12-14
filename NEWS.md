@@ -28,6 +28,12 @@ First release on CRAN.
   title is now the DAG's name followed by "connectapi.dag", as documented.
 * `dag_write_connect_pin()` accepts more than one tag in `additional_tags`. It
   used to fail with "the condition has length > 1".
+* `dag_write_connect_pin()` and `dag_write_rmd()` use the pin's full name on
+  Posit Connect, with the user name of the API key's owner, for example
+  `"alice/my_dag"`. With the short name, pins warned on every call and could
+  find another user's pin of the same name.
+* The Rmd file from `dag_write_rmd()` reads the pin named by `pin_name`. It used
+  to check that pin but read the DAG's own `pin_name`.
 
 ## Documentation
 

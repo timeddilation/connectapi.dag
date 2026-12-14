@@ -17,6 +17,10 @@
 #' This allows you to load specific instances of DAG runs, and evaluate how it ran.
 #' The versions of the pin serve as an effective log of all DAG run attempts.
 #'
+#' The pin is written under its full name, including the user name of the
+#' API key's owner, for example \code{"alice/my_dag"}. With a short name, pins would
+#' look for a pin of that name owned by any user.
+#'
 #' Since the DAG contains the ConnectTask environments as well,
 #' you can see a full snapshot of a DAG run, and all of the task statuses
 #' that resulted at the end of the DAG execution.
@@ -74,7 +78,7 @@ dag_write_connect_pin <- function(
   pins::pin_write(
     connect_board,
     env,
-    name = env$pin_name,
+    name = qualified_pin_name(connect_board, env$pin_name),
     type = "rds",
     title = pin_title,
     description = pin_description,

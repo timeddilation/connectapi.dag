@@ -124,3 +124,23 @@ test_that("a DAG survives an RDS round-trip with its concurrency settings", {
   statuses <- vapply(restored$tasks, {\(task) task$status}, character(1))
   expect_true(all(statuses == "Succeeded"))
 })
+
+test_that("the pin is written under its full name on a Connect board", {
+  task0 <- sim_task("task0")
+  task1 <- sim_task("task1")
+  task0 |> set_downstream(task1)
+  dag0 <- connect_dag(task0, task1, name = "full_name")
+
+  written_name <- NULL
+  local_mocked_bindings(
+    board_connect = function(...) {
+      structure(list(account = "alice"), class = c("pins_board_connect", "pins_board"))
+    },
+    pin_write = function(board, x, name, ...) written_name <<- name,
+    .package = "pins"
+  )
+
+  dag_write_connect_pin(dag0)
+
+  expect_equal(written_name, "alice/full_name")
+})

@@ -9,7 +9,10 @@ dag_write_rmd(env, pin_name = env$pin_name, file, ...)
 \arguments{
 \item{env}{A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}}
 
-\item{pin_name}{A scalar character of the name of the pin on the Connect Board}
+\item{pin_name}{A scalar character of the name of the pin on the Connect Board.
+A name without a user name, such as \code{"my_dag"}, is completed with the user
+name of the API key's owner, for example \code{"alice/my_dag"}. The generated
+Rmd file reads the pin by that full name.}
 
 \item{file}{The path of the Rmd file to write, for example
 \code{paste0(env$pin_name, "_job.Rmd")}. There is no default, so nothing is
