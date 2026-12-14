@@ -62,6 +62,11 @@ The following trigger rules are available:
  \item{\code{always}}{Task will always run regardless of upstream task statuses.}
 }
 
+The content must be something Posit Connect renders: an R Markdown,
+Quarto or Jupyter document. \code{connect_task()} stops with an error for
+other content, such as an API, a Shiny app or static HTML, so it can never
+be added to a DAG.
+
 The task stores \code{server} and the name in \code{api_key_env}, never the API key.
 The key is read from that environment variable each time the task calls
 Posit Connect, so a task saved with \link[base]{saveRDS} or

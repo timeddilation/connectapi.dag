@@ -41,9 +41,9 @@ refresh_sales <- connect_task("1f6c9a82-0177-47fa-a27c-be090b39dca7")
 
 `connect_task()` connects to the server with `connectapi`, finds
 the content item, and uses the content's title as the task's name. It stops
-with an error if the GUID is not found. It warns if the content is not a
-rendered document (for example an API or a Shiny app), because only rendered
-documents can run as tasks.
+with an error if the GUID is not found. It also stops if the content is not
+a rendered document, such as an API, a Shiny app or static HTML, because only
+R Markdown, Quarto and Jupyter documents can run as tasks.
 
 By default the server and API key come from the `CONNECT_SERVER` and
 `CONNECT_API_KEY` environment variables. These are the same variables that

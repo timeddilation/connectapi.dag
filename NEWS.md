@@ -16,6 +16,10 @@ First release on CRAN.
 * DAGs pinned with earlier versions contain the API key of every task, in
   every pin version. Write those pins again with this version, delete the old
   pin versions, and rotate the keys.
+* `connect_task()` stops with an error when the content is not something
+  Posit Connect renders. Only R Markdown, Quarto and Jupyter documents can be
+  tasks, which is what `connectapi` counts as rendered content. It used to warn
+  and create the task, which then failed when the DAG ran it.
 * `dag_write_rmd()` no longer has a default `file`. Pass the path of the Rmd
   file to write, for example `file = paste0(dag$pin_name, "_job.Rmd")`. CRAN
   policy does not allow functions to write to the working directory unless the

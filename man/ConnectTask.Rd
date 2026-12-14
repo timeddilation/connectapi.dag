@@ -28,6 +28,10 @@ task$execute()
 
 This class validates a published content item on Posit Connect,
 and allows the user to render the item programmatically.
+Only content that Connect renders can be a task: R Markdown, Quarto and
+Jupyter documents, as \code{connectapi} defines rendered content.
+Creating a task for anything else, such as an API, a Shiny app or static
+HTML, is an error.
 Additionally, other tasks may be set as dependencies or dependents
 for the purposes of creating a DAG.
 

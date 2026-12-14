@@ -1,6 +1,9 @@
-fake_content_item <- function(client, guid) {
+fake_content_item <- function(client, guid, app_mode = "rmd-static") {
   force(client)
-  list(content = list(title = paste("Title of", guid), app_mode = "rmd-static"))
+  connectapi::Content$new(
+    suppressMessages(connectapi::Connect$new("http://connect.invalid", "fake-key")),
+    list(guid = guid, title = paste("Title of", guid), app_mode = app_mode)
+  )
 }
 
 uncompressed_file_bytes <- function(path) {
@@ -174,3 +177,36 @@ test_that("a render that Connect refuses marks the task Failed instead of stoppi
   expect_equal(task$status, "Failed")
   expect_match(task$poll_output, "Render not supported")
 })
+
+for (app_mode in c("rmd-static", "quarto-static", "jupyter-static")) {
+  test_that(paste("content with app mode", app_mode, "can be a task"), {
+    Sys.setenv(CONNECTAPI_DAG_TEST_KEY = "key-one")
+    on.exit(Sys.unsetenv("CONNECTAPI_DAG_TEST_KEY"), add = TRUE)
+    local_mocked_bindings(
+      content_item = function(client, guid) fake_content_item(client, guid, app_mode),
+      .package = "connectapi"
+    )
+
+    expect_no_warning(
+      task <- connect_task("guid-0", server = "http://connect.invalid", api_key_env = "CONNECTAPI_DAG_TEST_KEY")
+    )
+    expect_equal(task$app_mode, app_mode)
+  })
+}
+
+for (app_mode in c("api", "shiny", "static", "quarto-shiny", "python-fastapi", "jupyter-voila")) {
+  test_that(paste("content with app mode", app_mode, "cannot be a task"), {
+    Sys.setenv(CONNECTAPI_DAG_TEST_KEY = "key-one")
+    on.exit(Sys.unsetenv("CONNECTAPI_DAG_TEST_KEY"), add = TRUE)
+    local_mocked_bindings(
+      content_item = function(client, guid) fake_content_item(client, guid, app_mode),
+      .package = "connectapi"
+    )
+
+    expect_error(
+      connect_task("guid-0", server = "http://connect.invalid", api_key_env = "CONNECTAPI_DAG_TEST_KEY"),
+      paste0("has app mode `", app_mode, "`, which Posit Connect cannot render"),
+      fixed = TRUE
+    )
+  })
+}

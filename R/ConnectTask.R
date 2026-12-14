@@ -17,6 +17,10 @@
 #'
 #' This class validates a published content item on Posit Connect,
 #' and allows the user to render the item programmatically.
+#' Only content that Connect renders can be a task: R Markdown, Quarto and
+#' Jupyter documents, as \code{connectapi} defines rendered content.
+#' Creating a task for anything else, such as an API, a Shiny app or static
+#' HTML, is an error.
 #' Additionally, other tasks may be set as dependencies or dependents
 #' for the purposes of creating a DAG.
 #'
@@ -98,20 +102,17 @@ ConnectTask <- R6::R6Class(
       )
 
       self$app_mode <- content_item$content$app_mode
-      known_valid_app_modes <- c("jupyter-static", "rmd-static", "quarto-static")
-
-      if (!self$app_mode %in% known_valid_app_modes) {
-        warning(paste0(
-          "This content's app_mode `", self$app_mode, "` ",
-          "is not in the known list of apps that can be rendered. ",
-          "You may not be able to run this task. ",
-          "If this warning is being raised in a valid scenario, ",
-          "please submit an issue on github. ",
-          "https://github.com/timeddilation/connectapi.dag/issues", "\n"
-        ))
-      }
-
       self$name <- content_item$content$title
+
+      if (!isTRUE(content_item$is_rendered)) {
+        stop(
+          "Content ", self$guid, " (", self$name, ") has app mode `",
+          self$app_mode, "`, which Posit Connect cannot render. ",
+          "Only rendered content, such as R Markdown, Quarto and Jupyter ",
+          "documents, can be a task.",
+          call. = FALSE
+        )
+      }
     },
 
     #' @description
