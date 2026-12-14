@@ -131,8 +131,8 @@ dag_plotly <- function(connect_dag) {
       startstandoff = 32
     ) |>
     plotly::layout(
-      xaxis = list(showgrid = F, zeroline = F, showticklabels = F, title = ""),
-      yaxis = list(showgrid = F, zeroline = F, showticklabels = F, title = ""),
+      xaxis = list(showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE, title = ""),
+      yaxis = list(showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE, title = ""),
       legend = list(text = "Task Status")
     )
 
