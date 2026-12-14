@@ -8,7 +8,7 @@ test_that("a DAG skips after a failure and runs its one_failed alert", {
   transform |> set_downstream(report, alert)
 
   dag <- connect_dag(extract, transform, report, alert, name = "integration_failure")
-  dag_run(dag)
+  expect_no_warning(dag_run(dag))
 
   statuses <- stats::setNames(dag_as_df(dag)$status, dag_as_df(dag)$name)
   expect_equal(statuses[["probe_ok"]], "Succeeded")

@@ -131,8 +131,7 @@ test_that("dispatch and poll build a client each time from the variable", {
   on.exit(Sys.unsetenv("CONNECTAPI_DAG_TEST_KEY"), add = TRUE)
   local_mocked_bindings(
     content_item = fake_content_item,
-    get_variant_default = function(content) list(content = content),
-    variant_render = function(variant) list(get_task = function() list(task_id = "render-1")),
+    content_render = function(content) list(get_task = function() list(task_id = "render-1")),
     .package = "connectapi"
   )
 
@@ -158,4 +157,20 @@ test_that("dispatch and poll build a client each time from the variable", {
   expect_equal(task$status, "Succeeded")
   expect_equal(task$poll_output, "rendered")
   expect_equal(keys_used, c("key-one", "key-two"))
+})
+
+test_that("a render that Connect refuses marks the task Failed instead of stopping", {
+  Sys.setenv(CONNECTAPI_DAG_TEST_KEY = "key-one")
+  on.exit(Sys.unsetenv("CONNECTAPI_DAG_TEST_KEY"), add = TRUE)
+  local_mocked_bindings(
+    content_item = fake_content_item,
+    content_render = function(content) stop("Render not supported for application mode: api."),
+    .package = "connectapi"
+  )
+
+  task <- connect_task("guid-0", server = "http://connect.invalid", api_key_env = "CONNECTAPI_DAG_TEST_KEY")
+  task$dispatch()
+
+  expect_equal(task$status, "Failed")
+  expect_match(task$poll_output, "Render not supported")
 })

@@ -27,8 +27,7 @@ importFrom(R6,R6Class)
 importFrom(connectapi,
   Connect,
   content_item,
-  get_variant_default,
-  variant_render
+  content_render
 )
 importFrom(glue,glue)
 importFrom(igraph,

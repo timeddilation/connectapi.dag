@@ -31,8 +31,7 @@
 #' @importFrom R6 R6Class
 #' @importFrom connectapi content_item
 #' @importFrom connectapi Connect
-#' @importFrom connectapi get_variant_default
-#' @importFrom connectapi variant_render
+#' @importFrom connectapi content_render
 #' @importFrom igraph graph_from_data_frame
 #' @importFrom igraph layout_as_tree
 #' @importFrom purrr pluck
@@ -290,8 +289,9 @@ ConnectTask <- R6::R6Class(
     #' @description
         #' Starts the content render on Connect without waiting for it to finish.
         #'
-        #' This is the non-blocking half of executing a task. It requests the
-        #' default variant and kicks off a render, transitioning the task to the
+        #' This is the non-blocking half of executing a task. It asks Connect to
+        #' render the content's default variant with
+        #' \code{connectapi::content_render()}, transitioning the task to the
         #' "Running" status and caching the task id so the render can be polled
         #' later with \code{poll_once()}. Unlike a direct \code{execute()} call,
         #' a render that cannot be started does not raise an error; the task is
@@ -303,12 +303,9 @@ ConnectTask <- R6::R6Class(
       if (verbose) message(paste("Starting task", self$name))
 
       content_item <- connectapi::content_item(self$connect_client(), self$guid)
-      variant <-
-        connectapi::get_variant_default(content_item) |>
-        suppressWarnings()
 
       tryCatch({
-        rendering <- connectapi::variant_render(variant)
+        rendering <- connectapi::content_render(content_item)
         self$poll_task_id <- rendering$get_task()$task_id
         self$dispatch_time <- Sys.time()
         self$status <- "Running"

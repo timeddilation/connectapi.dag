@@ -296,8 +296,9 @@ Called internally by the set_upstream and set_downstream methods.
 \subsection{\code{ConnectTask$dispatch()}}{
   Starts the content render on Connect without waiting for it to finish.
 
-This is the non-blocking half of executing a task. It requests the
-default variant and kicks off a render, transitioning the task to the
+This is the non-blocking half of executing a task. It asks Connect to
+render the content's default variant with
+\code{connectapi::content_render()}, transitioning the task to the
 "Running" status and caching the task id so the render can be polled
 later with \code{poll_once()}. Unlike a direct \code{execute()} call,
 a render that cannot be started does not raise an error; the task is

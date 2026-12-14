@@ -42,6 +42,11 @@ First release on CRAN.
 
 ## Other changes
 
+* Tasks render with `connectapi::content_render()` in place of the
+  experimental `get_variant_default()` and `variant_render()`. The first task
+  run in a session no longer warns that `variant_render` is experimental, and a
+  render that Connect refuses now fails the task instead of stopping the DAG.
+  connectapi 0.5.0 or later is required.
 * Static plots, `plot(dag, plotly = FALSE)` and `plot(task)`, label each task
   with its name instead of its GUID.
 * DAG validation uses `igraph::is_dag()` and `igraph::is_connected()` in place
