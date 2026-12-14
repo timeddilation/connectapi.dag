@@ -1,0 +1,9 @@
+---
+title: "connectapi.dag probe"
+filters:
+  - probe.lua
+---
+
+This document renders without R or Python. The `probe.lua` filter reads the
+content's environment variables: `PROBE_SLEEP_SECONDS` delays the render and
+`PROBE_FAIL` makes it fail.
