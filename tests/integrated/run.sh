@@ -2,7 +2,9 @@
 # Runs the integration tests against a disposable Posit Connect container.
 #
 # Needs Docker on this machine (the license file is bind-mounted, so a remote
-# DOCKER_HOST does not work), uv, and a Posit Connect license file. The license
+# DOCKER_HOST does not work), uv, rsconnect, and a Posit Connect license file.
+# Connect installs rmarkdown and Jupyter into the container on every run, so it
+# also needs internet access. The license
 # is read from CONNECT_LICENSE, or from the .lic file in connect_license/ by
 # default. Both connect_license/ and *.lic are git- and build-ignored.
 #

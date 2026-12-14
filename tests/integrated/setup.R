@@ -8,11 +8,16 @@ if (!nzchar(Sys.getenv("CONNECT_SERVER")) || !nzchar(Sys.getenv("CONNECT_API_KEY
 client <- connectapi::connect() |> suppressMessages()
 
 probe_guids <- list(
-  ok = deploy_probe(client, "probe_ok"),
-  ok2 = deploy_probe(client, "probe_ok2"),
-  ok3 = deploy_probe(client, "probe_ok3"),
-  fail = deploy_probe(client, "probe_fail", PROBE_FAIL = "1"),
-  slow_a = deploy_probe(client, "probe_slow_a", PROBE_SLEEP_SECONDS = "8"),
-  slow_b = deploy_probe(client, "probe_slow_b", PROBE_SLEEP_SECONDS = "8"),
-  stuck = deploy_probe(client, "probe_stuck", PROBE_SLEEP_SECONDS = "120")
+  ok = deploy_fixture(client, "quarto", "probe_ok"),
+  ok2 = deploy_fixture(client, "quarto", "probe_ok2"),
+  ok3 = deploy_fixture(client, "quarto", "probe_ok3"),
+  fail = deploy_fixture(client, "quarto", "probe_fail", PROBE_FAIL = "1"),
+  slow_a = deploy_fixture(client, "quarto", "probe_slow_a", PROBE_SLEEP_SECONDS = "8"),
+  slow_b = deploy_fixture(client, "quarto", "probe_slow_b", PROBE_SLEEP_SECONDS = "8"),
+  stuck = deploy_fixture(client, "quarto", "probe_stuck", PROBE_SLEEP_SECONDS = "120"),
+  rmd_ok = deploy_fixture(client, "rmd", "probe_rmd_ok"),
+  rmd_fail = deploy_fixture(client, "rmd", "probe_rmd_fail", PROBE_FAIL = "1"),
+  jupyter_ok = deploy_fixture(client, "jupyter", "probe_jupyter_ok"),
+  jupyter_fail = deploy_fixture(client, "jupyter", "probe_jupyter_fail", PROBE_FAIL = "1"),
+  static = deploy_fixture(client, "static", "static_html")
 )
