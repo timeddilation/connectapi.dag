@@ -1,0 +1,356 @@
+---
+title: "Connect DAGs"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Connect DAGs}
+  %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4,
+  fig.align = "center"
+)
+```
+
+A DAG (directed acyclic graph) is a set of linked tasks with no circular
+dependencies. Once tasks are linked, as `vignette("connect-tasks")` shows,
+`connect_dag()` collects them and `dag_run()` runs them: each task starts only
+after the tasks upstream of it have finished, and each task's trigger rule
+decides whether it runs or is skipped.
+
+All examples here use simulated tasks, so they run without a Connect server.
+A DAG of real tasks works the same way.
+
+# Building a DAG
+
+Here is a small nightly pipeline. Two extracts feed a warehouse build, and
+two products are made from the warehouse.
+
+```{r setup}
+library(connectapi.dag)
+
+extract_orders <- sim_task("extract_orders", fail_prob = 0)
+extract_customers <- sim_task("extract_customers", fail_prob = 0)
+build_warehouse <- sim_task("build_warehouse", fail_prob = 0)
+sales_report <- sim_task("sales_report", fail_prob = 0)
+churn_model <- sim_task("churn_model", fail_prob = 0)
+
+build_warehouse |>
+  set_upstream(extract_orders, extract_customers) |>
+  set_downstream(sales_report, churn_model)
+
+nightly <- connect_dag(
+  extract_orders,
+  extract_customers,
+  build_warehouse,
+  sales_report,
+  churn_model,
+  name = "nightly_pipeline"
+)
+
+nightly
+```
+
+Printing a DAG shows each task and the order the tasks will run in
+(`exec_order`).
+
+You can also start with an empty DAG and add tasks with `dag_add_tasks()`, or
+take one out again with `dag_remove_task()`. Adding a task that is already in
+the DAG has no effect.
+
+```{r}
+nightly <-
+  connect_dag(name = "nightly_pipeline") |>
+  dag_add_tasks(extract_orders, extract_customers, build_warehouse) |>
+  dag_add_tasks(sales_report, churn_model)
+```
+
+# Validating a DAG
+
+A DAG can only run when it is valid:
+
+1. Every task in the DAG is linked to at least one other task.
+2. Every task linked to a task in the DAG is also in the DAG.
+3. There are no circular dependencies.
+4. All tasks form one connected group, with no separate islands.
+
+`dag_validate()` checks these rules. It warns about each problem it finds and
+sets the DAG's `is_valid` field. `dag_run()` validates the DAG too, and stops
+with an error if the DAG is not valid.
+
+```{r}
+dag_validate(nightly)
+```
+
+The most common mistake is to link a task but forget to add it:
+
+```{r}
+incomplete <- connect_dag(
+  extract_orders, build_warehouse, sales_report, churn_model,
+  name = "incomplete"
+)
+
+dag_validate(incomplete)
+incomplete$is_valid
+```
+
+# Plotting a DAG
+
+`plot()` draws the whole DAG. With `plotly = FALSE` you get a static plot:
+
+```{r}
+plot(nightly, plotly = FALSE)
+```
+
+The default, `plot(nightly)`, draws an interactive 'plotly' chart instead.
+Each task is colored by its status, and hovering over a task shows its
+details. This is a quick way to see how a run went.
+
+```{r, eval = FALSE}
+plot(nightly)
+```
+
+# Running a DAG
+
+```{r}
+dag_run(nightly)
+
+dag_as_df(nightly)[, c("name", "status", "exec_order")]
+```
+
+`dag_as_df()` returns one row per task, with its status after the run. The
+DAG also records that it has run, when the run started and ended
+(`run_start` and `run_end`), and a unique `run_id`:
+
+```{r}
+nightly$is_complete
+```
+
+Use `verbose = TRUE` to print each task's progress, and the render logs of
+real tasks, while the DAG runs.
+
+A DAG runs only once. To run it again, reset it first. `dag_reset()` puts every
+task back to Pending.
+
+```{r}
+nightly |>
+  dag_reset() |>
+  dag_run(verbose = TRUE)
+```
+
+## When a task fails
+
+When a task fails, the tasks below it follow their trigger rules. With the
+default `all_success` rule they are skipped, and so are the tasks below them.
+Other branches carry on.
+
+```{r}
+extract_a <- sim_task("extract_a", fail_prob = 1)
+extract_b <- sim_task("extract_b", fail_prob = 0)
+report_a <- sim_task("report_a", fail_prob = 0)
+report_b <- sim_task("report_b", fail_prob = 0)
+combined <- sim_task("combined_report", fail_prob = 0)
+
+extract_a |> set_downstream(report_a)
+extract_b |> set_downstream(report_b)
+combined |> set_upstream(report_a, report_b)
+
+partial <- connect_dag(extract_a, extract_b, report_a, report_b, combined)
+dag_run(partial)
+
+dag_as_df(partial)[, c("name", "status")]
+```
+
+`report_b` still ran, because nothing it depends on failed.
+
+# Running tasks at the same time
+
+The work of a task, rendering the content, happens on the Connect server, not
+in your R session. Your session only starts renders and checks on them. So
+one R session can have several renders in progress at once, and branches of a
+DAG that do not depend on each other can run side by side.
+
+By default a DAG runs one task at a time. `max_concurrent` sets how many tasks
+may run at once:
+
+```{r}
+make_reports_dag <- function(max_concurrent) {
+  extract <- sim_task("extract", fail_prob = 0)
+  report_a <- sim_task("report_a", fail_prob = 0, sim_duration = 4)
+  report_b <- sim_task("report_b", fail_prob = 0, sim_duration = 4)
+  notify <- sim_task("notify", fail_prob = 0)
+
+  extract |> set_downstream(report_a, report_b)
+  notify |> set_upstream(report_a, report_b)
+
+  connect_dag(
+    extract, report_a, report_b, notify,
+    max_concurrent = max_concurrent
+  ) |>
+    dag_set_poll_interval(0.5)
+}
+
+one_at_a_time <- make_reports_dag(max_concurrent = 1)
+side_by_side <- make_reports_dag(max_concurrent = 2)
+
+dag_run(one_at_a_time)
+dag_run(side_by_side)
+
+c(
+  one_at_a_time = one_at_a_time$run_end - one_at_a_time$run_start,
+  side_by_side = side_by_side$run_end - side_by_side$run_start
+)
+```
+
+The two reports run together with `max_concurrent = 2`, so the run takes about
+half as long. You can set the limit when you create the DAG, change it with
+`dag_set_max_concurrent()`, or override it for one run:
+
+```{r, eval = FALSE}
+dag_set_max_concurrent(side_by_side, 4)
+
+dag_run(side_by_side, max_concurrent = 4)
+```
+
+Each running task is a render on Connect, so choose a limit your server can
+handle.
+
+Running tasks at the same time never changes the outcome of a DAG, only how
+long it takes. A task is only evaluated once **all** of its immediate upstream
+tasks have finished, so its trigger rule always sees their final statuses.
+This also means that `one_success` waits for every upstream task to finish; it
+does not start the task as soon as the first one succeeds.
+
+`dag_set_poll_interval()` sets how many seconds the DAG waits between checks
+on running tasks. The default of 1 second suits most DAGs.
+
+# Timeouts
+
+A DAG run waits for renders to finish on Connect. If a render hangs, the run
+would wait forever. Two optional timeouts prevent this:
+
+- `dag_set_task_timeout()` fails any task that runs for longer than the given
+  number of seconds. The rest of the DAG carries on.
+- `dag_set_dag_timeout()` limits the whole run. When it is reached, the tasks
+  still running are marked Failed and the run stops.
+
+Both are off by default. Here a task that never finishes is failed after one
+second, and the task below it still runs because its trigger rule is
+`all_done`:
+
+```{r}
+stuck <- sim_task("stuck", fail_prob = 0, sim_duration = 1e6)
+cleanup <- sim_task("cleanup", trigger_rule = "all_done", fail_prob = 0)
+stuck |> set_downstream(cleanup)
+
+guarded <-
+  connect_dag(stuck, cleanup) |>
+  dag_set_poll_interval(0.25) |>
+  dag_set_task_timeout(1)
+
+dag_run(guarded)
+
+dag_as_df(guarded)[, c("name", "status")]
+```
+
+A timeout only stops the DAG from waiting. It does not cancel the render on
+Connect. Set timeouts well above the longest run you have seen, so that a slow
+but healthy run is not failed.
+
+# Patterns
+
+These patterns come up often in real pipelines.
+
+## Alert when something fails
+
+An alert task with the `one_failed` rule runs when at least one of its upstream
+tasks failed. Trigger rules only look at immediate upstream tasks, and a
+task that was skipped did not fail. So link the alert to every task whose
+failure you want to hear about, not only to the last one.
+
+```{r}
+load_data <- sim_task("load_data", fail_prob = 1)
+publish <- sim_task("publish_dashboard", fail_prob = 0)
+alert <- sim_task("alert_team", trigger_rule = "one_failed", fail_prob = 0)
+
+load_data |> set_downstream(publish)
+alert |> set_upstream(load_data, publish)
+
+alerting <- connect_dag(load_data, publish, alert)
+dag_run(alerting)
+
+dag_as_df(alerting)[, c("name", "status", "trigger_rule")]
+```
+
+If `alert` were only linked to `publish`, it would see a skipped task, not a
+failed one, and it would not run.
+
+## Always clean up
+
+A task with the `all_done` rule runs after its upstream tasks finish, whatever
+happened to them. Use it for work that must happen at the end of every run,
+such as releasing a lock or archiving files. Inside a DAG, `all_done` and
+`always` behave the same, because a task is only evaluated after its upstream
+tasks finish.
+
+## Independent jobs in one DAG
+
+Sometimes you want one schedule to run several jobs that do not depend on each
+other. A DAG must be connected, so pick one job to run first and put the others
+below it with the `always` rule. They then run even if the first job fails,
+and with `max_concurrent` they run side by side.
+
+```{r}
+check_queue <- sim_task("check_queue", fail_prob = 1)
+send_reminders <- sim_task("send_reminders", trigger_rule = "always", fail_prob = 0)
+weekly_digest <- sim_task("weekly_digest", trigger_rule = "always", fail_prob = 0)
+stale_records <- sim_task("stale_records", trigger_rule = "always", fail_prob = 0)
+
+check_queue |> set_downstream(send_reminders, weekly_digest, stale_records)
+
+jobs <- connect_dag(
+  check_queue, send_reminders, weekly_digest, stale_records,
+  max_concurrent = 3
+)
+dag_run(jobs)
+
+dag_as_df(jobs)[, c("name", "status")]
+```
+
+## Tasks that only run some of the time
+
+A DAG is ordinary R code, so you can decide which tasks to include when you
+build it. A common use is to run one schedule often, and add slower tasks only
+on some runs. Here the orders refresh runs every time, and a daily summary is
+added only on the 6 o'clock run:
+
+```{r}
+build_orders_dag <- function(hour) {
+  refresh_orders <- sim_task("refresh_orders", fail_prob = 0)
+  order_alerts <- sim_task("order_alerts", fail_prob = 0)
+  refresh_orders |> set_downstream(order_alerts)
+
+  orders_dag <- connect_dag(refresh_orders, order_alerts, name = "orders")
+
+  if (hour == 6) {
+    daily_summary <- sim_task("daily_summary", fail_prob = 0)
+    refresh_orders |> set_downstream(daily_summary)
+    orders_dag |> dag_add_tasks(daily_summary)
+  }
+
+  orders_dag
+}
+
+dag_as_df(build_orders_dag(hour = 9))$name
+dag_as_df(build_orders_dag(hour = 6))$name
+```
+
+The tasks are created inside the function. Links are stored on the tasks
+themselves, so creating them fresh each time keeps one run's links from
+carrying over to the next. In a scheduled document, the hour would come from
+the clock, as `vignette("scheduling")` shows.

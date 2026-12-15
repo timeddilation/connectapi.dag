@@ -2,7 +2,7 @@
 % Please edit documentation in R/set_downstream.R
 \name{set_downstream}
 \alias{set_downstream}
-\title{Sets dependent task(s) for a given ConnecTask}
+\title{Sets dependent task(s) for a given ConnectTask}
 \usage{
 set_downstream(env, ...)
 }
@@ -13,7 +13,7 @@ that you want to set downstream/dependent tasks for.}
 \item{...}{Any ConnectTasks to make downstream of `env`}
 }
 \value{
-Does not return anything, it modified to ConnecTask Environment in-place
+The ConnectTask \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
 }
 \description{
 Tasks downstream from a given Connect Task will execute after the provided ConnectTask.

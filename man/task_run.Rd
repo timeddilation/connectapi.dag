@@ -11,6 +11,10 @@ task_run(env, verbose = FALSE)
 
 \item{verbose}{A boolean, when TRUE prints messages to console as the task executes}
 }
+\value{
+The ConnectTask \code{env}, invisibly. Its \code{status} field holds the outcome:
+  Succeeded, Failed, or Skipped.
+}
 \description{
 Executes a ConnectTask, causing the content on Connect to re-render.
 This is not normally called directly, the ConnectDAG will use this function instead.

@@ -1,0 +1,14 @@
+---
+title: "connectapi.dag probe"
+output: html_document
+---
+
+This document needs only rmarkdown. `PROBE_SLEEP_SECONDS` delays the render
+and `PROBE_FAIL` makes it fail.
+
+```{r probe}
+seconds <- as.numeric(Sys.getenv("PROBE_SLEEP_SECONDS", "0"))
+if (seconds > 0) Sys.sleep(seconds)
+if (Sys.getenv("PROBE_FAIL") == "1") stop("probe: failing on purpose")
+cat("probe: rendered\n")
+```

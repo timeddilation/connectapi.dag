@@ -9,7 +9,11 @@ dag_remove_task(env, task)
 \arguments{
 \item{env}{A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}}
 
-\item{task}{A connectTask R6 environment created by \link[connectapi.dag]{connect_task}}
+\item{task}{A ConnectTask R6 environment created by \link[connectapi.dag]{connect_task}}
+}
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+  A warning is raised if \code{task} is not part of the DAG.
 }
 \description{
 Removes a specified ConnectTask environment from a ConnectDAG environment.

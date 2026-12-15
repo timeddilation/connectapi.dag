@@ -6,6 +6,10 @@
 \usage{
 dag_integration()
 }
+\value{
+A valid ConnectDAG of four simulated tasks.
+}
 \description{
 Validates functional workflow for declaring dags
 }
+\keyword{internal}

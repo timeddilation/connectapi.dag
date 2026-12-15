@@ -1,31 +1,41 @@
 Package: connectapi.dag
 Type: Package
-Title: Task Orchestration for Posit Connect
-Version: 0.2.0
-Author: Tyler Neumann
-Maintainer: Tyler Neumann <neumanntylers@gmail.com>
-Description: Design task orchestration for jobs in Posit Connect.
-    Use semantics similar to AirFlow, but specifically for Connect and written in R.
+Title: Task Orchestration for 'Posit Connect'
+Version: 0.3.0
+Authors@R: 
+    person("Tyler", "Neumann", , "neumanntylers@gmail.com", role = c("aut", "cre", "cph"))
+Description: Orchestrates content published to 'Posit Connect', such as
+    'R Markdown', 'Quarto' and 'Jupyter' documents, as a directed acyclic
+    graph (DAG) of tasks. Tasks are linked as upstream and downstream
+    dependencies, and trigger rules similar to those of 'Apache Airflow'
+    decide whether each task runs. Independent tasks can render
+    concurrently, and a DAG can be saved with 'pins' and run on a schedule
+    from 'Posit Connect'. Tasks are rendered through the 'Posit Connect'
+    Server API, using 'connectapi'. The API documentation is hosted at
+    <https://docs.posit.co/connect/api/>.
 License: MIT + file LICENSE
+URL: https://github.com/timeddilation/connectapi.dag,
+    https://timeddilation.github.io/connectapi.dag/
+BugReports: https://github.com/timeddilation/connectapi.dag/issues
 Encoding: UTF-8
+Language: en-US
 Depends:
-	R (>= 4.1.0)
+    R (>= 4.1.0)
 Imports:
-  R6,
-  igraph,
-  connectapi,
-  pins (>= 1.1.0),
-  glue,
-  purrr,
-  readr,
-  plotly,
-  stats,
-  uuid
-RoxygenNote: 7.2.3
-Suggests: 
+    R6,
+    igraph,
+    connectapi (>= 0.5.0),
+    pins (>= 1.1.0),
+    glue,
+    purrr,
+    readr,
+    plotly,
+    stats,
+    uuid
+Suggests:
     knitr,
     rmarkdown,
     testthat (>= 3.0.0)
-Config/testthat/edition: 3
 VignetteBuilder: knitr
-URL: https://timeddilation.github.io/connectapi.dag/
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

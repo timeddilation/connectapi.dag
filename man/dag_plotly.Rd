@@ -26,3 +26,4 @@ my_dag <- connect_dag(task0, task1)
 plot(my_dag)
 
 }
+\keyword{internal}

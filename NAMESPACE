@@ -24,28 +24,35 @@ export(set_upstream)
 export(sim_task)
 export(task_run)
 importFrom(R6,R6Class)
-importFrom(connectapi,connect)
-importFrom(connectapi,content_item)
-importFrom(connectapi,get_variant_default)
-importFrom(connectapi,variant_render)
+importFrom(connectapi,
+  Connect,
+  content_item,
+  content_render
+)
 importFrom(glue,glue)
-importFrom(igraph,V)
-importFrom(igraph,as_data_frame)
-importFrom(igraph,graph_from_data_frame)
-importFrom(igraph,identical_graphs)
-importFrom(igraph,is.connected)
-importFrom(igraph,is.dag)
-importFrom(igraph,layout_as_tree)
-importFrom(igraph,topo_sort)
-importFrom(igraph,union)
-importFrom(pins,board_connect)
-importFrom(pins,pin_exists)
-importFrom(pins,pin_write)
-importFrom(plotly,add_annotations)
-importFrom(plotly,add_text)
-importFrom(plotly,add_trace)
-importFrom(plotly,layout)
-importFrom(plotly,plot_ly)
+importFrom(igraph,
+  V,
+  as_data_frame,
+  graph_from_data_frame,
+  identical_graphs,
+  is_connected,
+  is_dag,
+  layout_as_tree,
+  topo_sort,
+  union
+)
+importFrom(pins,
+  board_connect,
+  pin_exists,
+  pin_write
+)
+importFrom(plotly,
+  add_annotations,
+  add_text,
+  add_trace,
+  layout,
+  plot_ly
+)
 importFrom(purrr,pluck)
 importFrom(readr,write_lines)
 importFrom(stats,setNames)

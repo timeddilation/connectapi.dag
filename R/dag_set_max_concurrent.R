@@ -10,6 +10,8 @@
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
 #' @param n A positive integer giving the maximum number of simultaneously running tasks
 #'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'
 #' @examples
 #' task0 <- connect_task("task0", simulated = TRUE)
 #' task1 <- connect_task("task1", simulated = TRUE)
@@ -36,6 +38,8 @@ dag_set_max_concurrent <- function(env, n) {
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
 #' @param seconds A positive number of seconds, or NA to disable the timeout
 #'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'
 #' @examples
 #' my_dag <- connect_dag(name = "my_dag")
 #' dag_set_task_timeout(my_dag, 600)
@@ -56,6 +60,8 @@ dag_set_task_timeout <- function(env, seconds) {
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
 #' @param seconds A positive number of seconds, or NA to disable the timeout
 #'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'
 #' @examples
 #' my_dag <- connect_dag(name = "my_dag")
 #' dag_set_dag_timeout(my_dag, 3600)
@@ -74,6 +80,8 @@ dag_set_dag_timeout <- function(env, seconds) {
 #'
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
 #' @param seconds A positive number of seconds
+#'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
 #'
 #' @examples
 #' my_dag <- connect_dag(name = "my_dag")

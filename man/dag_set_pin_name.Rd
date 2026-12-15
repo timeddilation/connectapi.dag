@@ -11,6 +11,9 @@ dag_set_pin_name(env, pin_name)
 
 \item{pin_name}{A scalar character you want to use for the pin name}
 }
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+}
 \description{
 When using this package's built-in features for the `pins` package,
 the ConnectDAG's pin_name is used to write to a Connect Board.

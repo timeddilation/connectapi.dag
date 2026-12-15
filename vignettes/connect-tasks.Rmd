@@ -10,364 +10,261 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4,
+  fig.align = "center"
 )
 ```
 
-A Connect Task is any form of content published to Posit Connect that
-has the ability to be scheduled for a render. This includes content such
-as:
+A **task** is one content item on Posit Connect that can be rendered on
+demand: an R Markdown document, a Quarto document, or a Jupyter notebook.
+Connect can already render these on a schedule or from its dashboard.
+`connectapi.dag` lets you render them from R instead, and lets you say which
+tasks must finish before others start.
 
--   Rmd
--   Quarto
--   Jupyter Notebooks
+This vignette covers single tasks: how to create them, run them, link them,
+and control when they run with trigger rules. `vignette("connect-dags")` then
+shows how to run many linked tasks as one DAG, and
+`vignette("scheduling")` shows how to run a DAG on a schedule on Connect.
 
-In out-of-the-box Posit Connect, these content items may be scheduled to
-run, or may be run on-command from the UI.
+# Creating a task
 
-This package provides functionality to programmatically run these tasks
-using triggers outside of the out-of-box experience. The `connectapi`
-package provides the base functionality we need to achieve this goal.
-This [`connectapi.dag`] package provides simplified wrappers around
-these capabilities for the explicit purpose of orchestrating these tasks
-ourselves.
+Create a task with `connect_task()` and the GUID of the content item. You can
+find the GUID in the content's settings on Connect, under _Info_.
 
-# Programmatically Run Tasks
+```{r, eval = FALSE}
+library(connectapi.dag)
 
-Before we jump into full orchestration, let's start simple. Let's start
-with a single task the runs conditionally.
+refresh_sales <- connect_task("1f6c9a82-0177-47fa-a27c-be090b39dca7")
+```
 
-Normally, connect tasks are created by providing their content guid
-as the first parameter to the `connect_task` function.
-For this walk through, we'll use simulated tasks instead,
-and give them human-friendly names for simplicity's sake.
+`connect_task()` connects to the server with `connectapi`, finds
+the content item, and uses the content's title as the task's name. It stops
+with an error if the GUID is not found. It also stops if the content is not
+a rendered document, such as an API, a Shiny app or static HTML, because only
+R Markdown, Quarto and Jupyter documents can run as tasks.
+
+By default the server and API key come from the `CONNECT_SERVER` and
+`CONNECT_API_KEY` environment variables. These are the same variables that
+`connectapi` and `pins` use, so one setup serves all three packages:
+
+```
+CONNECT_SERVER=https://connect.example.com
+CONNECT_API_KEY=your-api-key
+```
+
+The API key must belong to a user who is allowed to render each task's
+content, such as its owner or a collaborator.
+
+A task keeps the server URL and the *name* of the variable that holds the
+key, not the key itself. It reads the key from that variable each time it
+calls Connect. A task or DAG that you save, or pin with
+`dag_write_connect_pin()`, therefore holds no API key, and the variable must
+be set in every session that runs it. To use a key from a different
+variable, give its name in `api_key_env`:
+
+```{r, eval = FALSE}
+refresh <- connect_task(
+  "1f6c9a82-0177-47fa-a27c-be090b39dca7",
+  api_key_env = "REPORTING_API_KEY"
+)
+```
+
+## Simulated tasks
+
+Every other example in this vignette uses **simulated** tasks. A simulated
+task never contacts a server: its "GUID" is just a name, and running it
+finishes at once. This makes it easy to design and test a DAG before you
+point it at real content.
 
 ```{r setup}
 library(connectapi.dag)
-notify_task <- connect_task("email_stakeholder", simulated = TRUE)
+
+notify <- connect_task("email_stakeholders", simulated = TRUE)
+notify
 ```
 
-With our task defined, we can now simply call the `task_run` function on
-it to execute the task. This may be envoked from an existing job, from a
-Shiny application, or from an API.
+# Running a single task
+
+`task_run()` renders a task and waits until it finishes. You can call it from
+any R code that runs on Connect: a scheduled document, a Shiny app, or a
+'plumber' API.
 
 ```{r}
-some_condition <- TRUE
-if (some_condition) task_run(notify_task, verbose = TRUE)
+analysis_is_ready <- TRUE
+
+if (analysis_is_ready) {
+  task_run(notify, verbose = TRUE)
+}
 ```
+
+With `verbose = TRUE`, the task prints its progress and, for real tasks, the
+render log from Connect.
 
 # Statuses
 
-All connect tasks have a status.
-They may be accessed directly:
+Each task has a `status`:
 
 ```{r}
-notify_task$status
+notify$status
 ```
 
-There are 4 possible statuses a task may be in.
+A task can be in one of five statuses:
 
-- **Pending**: Task has not run yet
-- **Succeeded**: Task ran successfully without error
-- **Failed**: Task encountered an error
-- **Skipped**: Task did not meet criteria to run and has completed evaluation.
+- **Pending**: the task has not run yet. All new tasks start here.
+- **Running**: the task's render has started on Connect and has not finished.
+- **Succeeded**: the render finished without error.
+- **Failed**: the render finished with an error, could not start, or took
+  longer than its timeout.
+- **Skipped**: the task's trigger rule was not met, so it did not run.
 
-All newly created tasks start in the _Pending_ status.
+Succeeded, Failed and Skipped are **terminal** statuses. A task in a terminal
+status has finished being evaluated.
 
-When a task is ran using the `task_run` function, it may stop in any
-of the terminal statuses; _Succeeded_, _Failed_, or _Skipped_.
-Once terminal, attempting to call the `task_run` function again will
-result in an error.
+# Linking tasks
 
-In happy path, tasks will be in the _Succeeded_ status after evaluation.
-If an error is encountered while running the task, the task will be
-in the _Failed_ status. And if the preconditions for the task are not
-met (defined in the `trigger_rule` parameter) then it is _Skipped_.
+Most pipelines have steps that depend on each other. A report should only be
+emailed after the analysis behind it has finished. You record this with
+`set_upstream()` and `set_downstream()`:
 
-**All terminal statuses count as completing evaluation** for the purposes
-of the Trigger rules.
-
-# Dependency Chains
-
-Dependency chains are the foundation of DAGs in this package.
-Almost all of the heavy lifting for orchestrating DAGs is actually
-defined on the tasks.
-
-In even simple data pipelines, you may decompose the steps of the analysis
-into three general steps;
-extract, transform, and load. Loading usually
-means storing the data, but may also be a final product or presentation.
-
-Let's consider our _notify stakeholder_ task. This task is triggered
-when an analysis is complete and ready for them to view.
-The _analysis_ task is a dependency of our _notify stakeholder_ task.
-Therefore, we want to ensure the _analysis_ task has completed before
-we attempt to run our _notify stakeholder_ task.
-
-This is when it becomes necessary to define our task dependency chain.
-What tasks must occur before we run?
-What preconditions should those tasks have for me to run?
-What tasks should occur after we run?
-
-Tho define these dependency chains, this package offers the functions
-`set_upstream` and `set_downstream` to define dependency (run before) tasks
-and dependent (run after) tasks respectively.
+- An **upstream** task must finish before this task runs.
+- A **downstream** task runs after this task finishes.
 
 ```{r}
-analysis_task <- connect_task("analysis", simulated = TRUE)
+analysis <- connect_task("analysis", simulated = TRUE)
 
-notify_task |> set_upstream(analysis_task)
+notify |> set_upstream(analysis)
 ```
 
-Now, our _notify stakeholder_ task will only run after the
-_analysis_ task is complete.
-We can visualize this dependency chain by using `plot` on any of the tasks.
-Note the the `plot` function on a task will only show
-the immediate dependencies and dependents.
-
-```{r, fig.dim = c(6, 4), fig.align='center'}
-plot(notify_task)
-```
-
-Dependency chains may grow exceptionally in complexity.
-This package offers a simplified interface to express these
-dependency chains and ensure their consistency.
-
-```{r, fig.dim = c(6, 4), fig.align='center'}
-extract_task <- connect_task("extract", simulated = TRUE)
-analysis_task <- connect_task("analysis", simulated = TRUE)
-notify_task <- connect_task("email_stakeholder", simulated = TRUE)
-model_task <- connect_task("train_model", simulated = TRUE)
-
-analysis_task |>
-  set_upstream(extract_task) |>
-  set_downstream(notify_task, model_task)
-
-plot(analysis_task)
-```
-
-## Extending Dependency Chains
-
-Dependency chiains do not need to be a one-hop away.
-Dependency chains may be extended to any tree depth, and orchestrated
-using Connect DAGs in this packache.
-
-However, plotting a single task will only display the immediate (one-hop) links.
-For example, we may have a final task after our modelling
-task is complete to update the model hosted in our plumber API.
-
-```{r, fig.dim = c(6, 4), fig.align='center'}
-reload_api_model <- connect_task("deploy_model", simulated = TRUE)
-reload_api_model |> set_upstream(model_task)
-
-plot(model_task)
-```
-
-Notice that when we plot the _Model Task_ it does not include the
-extract nor the notify task. Only plotting DAGs will display the full
-dependency chain. Refer to the Connect DAGs vignette for more details.
-
-```{r, fig.dim = c(6, 4), fig.align='center'}
-my_dag <- connect_dag(extract_task, analysis_task, notify_task,
-                      model_task, reload_api_model)
-
-plot(my_dag, plotly = FALSE)
-```
-
-# Trigger Rules
-
-In many cases, there are conditions we want to ensure are met
-regarding upstream tasks.
-In most cases, you will want to ensure the upstream task(s) completed
-successfully before executing.
-However, there are many more possible situations where it is appropriate
-to run the task.
-
-This is where _Trigger Rules_ comes in. They allow you to control what
-upstream scenarios are acceptable as a precondition to running.
-The following trigger rules are provided:
-
-- **all_success**: All upstream tasks executed successfully.
-- **all_failed**: All upstream tasks failed during execution.
-- **all_skipped**: All upstream tasks skipped execution.
-- **all_done**: All upstream tasks completed evaluation. This includes skipped tasks.
-- **one_success**: At least one upstream task executed successfully.
-- **one_failed**: At least one upstream task failed during execution.
-- **one_done**: At least one upstream task completed evaluation. This includes skipped tasks.
-- **none_failed**: No upstream tasks failed. All other upstream tasks completed evaluation.
-- **none_skipped**: No upstream tasks skipped. All other upstream tasks completed evaluation.
-- **always**: Task will always run regardless of upstream task statuses.
-
-By default, tasks use the _all_success_ trigger rule.
-This may be changed when defining the task.
-For example, maybe we need to notify the data provider when there was an
-issue with the extraction step.
-
-```{r, fig.dim = c(6, 4), fig.align='center'}
-notify_vendor <- connect_task(
-  "notify_vendor",
-  trigger_rule = "all_failed",
-  simulated = TRUE
-) |> set_upstream(extract_task)
-
-plot(extract_task)
-```
-
-Now, we will only run the _notify vendor_ task when there is a failure
-with the extraction step. Otherwise, it will be skipped.
-
-# Connect Validation
-
-**Note**: all examples use `simulated = TRUE` parameter for tasks to skip
-validation with a real Posit Connect server.
-In actual usage, this value should be `FALSE` (the default) instead.
-
-When defining a Connect Task, you must specify the content guid,
-and access details to the Connect Server.
-
-Access details are identical to those required by
-[connectapi::connect()](https://pkgs.rstudio.com/connectapi/articles/getting-started.html),
-as this is what is used under the hood. Most importantly, you should
-be using environment variables to manage the access details.
-
-It is highly recommended to use the following environment variable,
-as they are the default expected by this package,
-as well as `connectapi` and `pins`.
-
-```         
-CONNECT_SERVER = https://connect.example.com
-CONNECT_API_KEY = your-api-key
-```
+Links always go both ways. `notify` now has `analysis` upstream, and
+`analysis` has `notify` downstream, so you only need to link each pair once.
+Both functions return the task, so calls can be chained:
 
 ```{r}
-task0 <- connect_task("be4e0fe3-ab35-4f07-bc8e-cd5d4a7b8452", simulated = TRUE)
+extract <- connect_task("extract", simulated = TRUE)
+analysis <- connect_task("analysis", simulated = TRUE)
+notify <- connect_task("email_stakeholders", simulated = TRUE)
+train_model <- connect_task("train_model", simulated = TRUE)
+
+analysis |>
+  set_upstream(extract) |>
+  set_downstream(notify, train_model)
 ```
 
-Of course, you may define your own options to these parameters as you desire.
+Plotting a task shows its immediate links: the tasks directly upstream and
+downstream of it.
 
 ```{r}
-task0 <- connect_task(
-  "be4e0fe3-ab35-4f07-bc8e-cd5d4a7b8452",
-  server = Sys.getenv("CONNECT_HOST"),
-  api_key = Sys.getenv("CONNECT_KEY"),
-  simulated = TRUE
+plot(analysis)
+```
+
+Chains can be as deep as you need. Here a fifth task deploys the model after
+it is trained:
+
+```{r}
+deploy_model <- connect_task("deploy_model", simulated = TRUE)
+deploy_model |> set_upstream(train_model)
+
+plot(train_model)
+```
+
+The plot of `train_model` does not show `extract` or `notify`, because they
+are not linked to it directly. To see the whole chain, put the tasks in a DAG
+and plot that, as `vignette("connect-dags")` describes.
+
+# Trigger rules
+
+By default a task only runs when **all** of its upstream tasks succeeded.
+That is the `all_success` trigger rule. Other rules let a task run in other
+situations, for example to send an alert when something upstream failed.
+
+| Trigger rule   | The task runs when its upstream tasks...                   |
+|----------------|------------------------------------------------------------|
+| `all_success`  | all succeeded. This is the default.                        |
+| `all_failed`   | all failed.                                                |
+| `all_skipped`  | were all skipped.                                          |
+| `all_done`     | all finished, whatever their status.                       |
+| `one_success`  | include at least one that succeeded.                       |
+| `one_failed`   | include at least one that failed.                          |
+| `one_done`     | include at least one that finished.                        |
+| `none_failed`  | all finished and none failed (succeeded or skipped).       |
+| `none_skipped` | all finished and none were skipped (succeeded or failed).  |
+| `always`       | are in any state. The task always runs.                    |
+
+A task with no upstream tasks always runs. A task whose rule is not met is
+**Skipped**, and a skipped task counts as finished for the rules of the tasks
+below it. Rules only look at the task's _immediate_ upstream tasks, not at
+tasks further up the chain.
+
+Set the rule when you create the task. Suppose the data vendor should hear
+about it when the extract fails:
+
+```{r}
+extract <- sim_task("extract", fail_prob = 1)
+analysis <- sim_task("analysis", fail_prob = 0)
+notify_vendor <- sim_task("notify_vendor", trigger_rule = "all_failed", fail_prob = 0)
+
+extract |> set_downstream(analysis, notify_vendor)
+```
+
+`sim_task()` makes a simulated task with a chance of failure. Here the extract
+is forced to fail with `fail_prob = 1`, and the other two cannot fail. Running the tasks in order shows each
+trigger rule at work:
+
+```{r}
+task_run(extract)
+task_run(analysis)
+task_run(notify_vendor)
+
+c(
+  extract = extract$status,
+  analysis = analysis$status,
+  notify_vendor = notify_vendor$status
 )
-
-task0
 ```
 
-When using non-simulated tasks, the name of the task will be the title of the
-content on Connect.
+The extract failed, so `analysis` (`all_success`) was skipped and
+`notify_vendor` (`all_failed`) ran. On a day when the extract succeeds, the
+opposite happens.
 
-## Multiple Servers
+When you run tasks one at a time with `task_run()`, you must run them in the
+right order yourself. A DAG works out the order for you.
 
-It is perfectly valid for a single DAG to run tasks hosted in separate servers.
-As long as the appropriate credentials are passed when defining the DAG,
-then you may use any number of separate servers and/or API keys for the tasks.
+# More about simulated tasks
 
-# Simulated Tasks
+There are two ways to make a simulated task:
 
-Simulated tasks are Connect Task environments that do not make any attempt
-to communicate with a Connect Server. They therefore skip validation with
-the server and assume the guid provided will also be the name of the task.
-
-There are two ways to create simulated tasks. The simplest way is to use the
-`simulated = TRUE` parameter when calling `connect_task()`.
-Tasks created this way will also immediately evaluate as _Succeeded_ when you
-run `task_run()` on it.
-
-The second way is to use the `sim_task()` function. This function does not have
-Connect access parameters, and adds an additional parameter called `fail_prob`.
-This new parameter allows you to define a random chance for the task to fail.
-The value is set between 0 and 1,
-where 0 is always fail, and 1 is always succeed.
+- `connect_task(guid, simulated = TRUE)` makes a task that always succeeds.
+  Change it to a real task later by dropping `simulated = TRUE` and using the
+  content's real GUID.
+- `sim_task(guid, fail_prob = 0.2, sim_duration = 0)` gives you more control.
+  `fail_prob` is the chance, from 0 to 1, that the task fails: 0 never fails
+  and 1 always fails. `sim_duration` is how many scheduler cycles the task
+  stays Running, which lets you see tasks running at the same time.
 
 ```{r}
-connect_sim <- sim_task("some_task", fail_prob = 0.5)
+flaky <- sim_task("flaky_source", fail_prob = 0.5)
+slow <- sim_task("slow_report", fail_prob = 0, sim_duration = 3)
 ```
 
-Tasks with a random chance to fail are useful
-when you want to see various scenarios of a DAG run.
-Outside of that use case, however, are otherwise useless.
+A `fail_prob` between 0 and 1 makes the outcome random, which is useful to see
+how a DAG behaves when different tasks fail.
 
-Simulated tasks also accept a `sim_duration` parameter, given in scheduler
-poll cycles. By default it is `0`, meaning a simulated task finishes
-immediately. Giving it a positive value makes the task stay in the _Running_
-status for that many cycles, which is helpful for observing concurrent
-execution (covered next).
+# Tasks on more than one server
 
-```{r}
-slow_sim <- sim_task("slow_task", fail_prob = 0, sim_duration = 3)
-```
+Each task has its own server and API key variable, so one DAG can render
+content on several Connect servers. The `prefix` argument picks which environment variables a
+task reads. With `prefix = "CONNECT_STAGING"`, the task reads
+`CONNECT_STAGING_SERVER` and `CONNECT_STAGING_API_KEY`:
 
-# Concurrency and Timeouts
-
-When a DAG runs, the heavy lifting — rendering the content — happens on the
-Posit Connect server, not in your R session. Your session only dispatches
-renders and polls them for completion. This means a single R session can keep
-several renders in flight at once, letting independent branches of a DAG run
-in parallel.
-
-By default a DAG runs one task at a time. This is controlled by the DAG's
-`max_concurrent` setting, which defaults to `1` (fully sequential). Raising it
-allows that many tasks to run simultaneously. Consider a DAG that extracts
-data, produces two independent reports, then notifies once both are done:
-
-```{r}
-extract <- sim_task("extract", fail_prob = 0)
-report_a <- sim_task("report_a", fail_prob = 0, sim_duration = 3)
-report_b <- sim_task("report_b", fail_prob = 0, sim_duration = 3)
-notify <- sim_task("notify", fail_prob = 0)
-
-extract |> set_downstream(report_a, report_b)
-notify |> set_upstream(report_a, report_b)
-
-parallel_dag <- connect_dag(
-  extract, report_a, report_b, notify,
-  name = "parallel_dag",
-  max_concurrent = 2
+```{r, eval = FALSE}
+prod_refresh <- connect_task("1f6c9a82-0177-47fa-a27c-be090b39dca7")
+staging_refresh <- connect_task(
+  "8b2e2f6a-5d4c-4a8e-9c1e-0f6b9b1d2c3a",
+  prefix = "CONNECT_STAGING"
 )
-
-dag_run(parallel_dag)
-dag_as_df(parallel_dag)
 ```
 
-With `max_concurrent = 2`, the two reports render at the same time rather than
-one after the other. You can set the limit when creating the DAG as above,
-change it afterwards, or override it for a single run.
-
-```{r, eval=FALSE}
-# change the persisted setting on the DAG
-dag_set_max_concurrent(parallel_dag, 4)
-
-# or override only for this run
-dag_run(parallel_dag, max_concurrent = 4)
-```
-
-Because the setting lives on the DAG, it is preserved when the DAG is saved as
-a pin and re-run by a scheduled job.
-
-Concurrency never changes the _outcome_ of a DAG, only its speed. A task is
-still only evaluated once all of its immediate upstream tasks have reached a
-terminal status, so the _trigger_rule_ always sees the final upstream
-statuses. A concurrent run produces exactly the same task statuses as a
-sequential one.
-
-## Timeouts
-
-Since a DAG run waits on renders finishing in Connect, you can protect against
-a render that never completes using two optional timeouts. A _task timeout_
-fails any single task that runs longer than the given number of seconds, while
-a _DAG timeout_ caps the entire run. In either case the offending task is
-marked _Failed_ and the run proceeds or stops, guaranteeing the DAG always
-terminates. Both are disabled by default.
-
-```{r, eval=FALSE}
-# fail any single task that runs longer than 10 minutes
-dag_set_task_timeout(parallel_dag, 600)
-
-# stop the whole run if it takes longer than 1 hour
-dag_set_dag_timeout(parallel_dag, 3600)
-```
-
-Like `max_concurrent`, both timeouts are stored on the DAG and persist with it.
+You can also pass `server` and `api_key_env` directly. `api_key_env` takes
+the name of an environment variable, never the key.

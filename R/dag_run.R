@@ -8,6 +8,10 @@
 #' @param verbose A boolean, when TRUE prints messages to console as tasks execute
 #' @param max_concurrent An optional override for the DAG's `max_concurrent` field, applied to this run only
 #'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'   After the run, each task's \code{status} field holds its outcome;
+#'   use \link[connectapi.dag]{dag_as_df} to see them all at once.
+#'
 #' @examples
 #' task0 <- connect_task("task0", simulated = TRUE)
 #' task1 <- connect_task("task1", simulated = TRUE)

@@ -1,4 +1,4 @@
-#' Sets dependency task(s) for a given ConnecTask
+#' Sets dependency task(s) for a given ConnectTask
 #'
 #' Tasks upstream from a given Connect Task must complete evaluation before the task runs.
 #' When a task is linked as an upstream task, the upstream task also creates a downstream link to the provided task.
@@ -7,7 +7,7 @@
 #'     that you want to set upstream/dependency tasks for.
 #' @param ... Any ConnectTasks to make upstream of `env`
 #'
-#' @return Does not return anything, it modified to ConnecTask Environment in-place
+#' @return The ConnectTask \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
 #'
 #' @examples
 #' task0 <- connect_task("task0", simulated = TRUE)

@@ -3,9 +3,11 @@
 \name{ConnectDAG}
 \alias{ConnectDAG}
 \title{Class representing a DAG of Connect Tasks}
+\value{
+An \link[R6]{R6Class} generator. \code{ConnectDAG$new()} returns a new
+  ConnectDAG object. Most users create one with \link[connectapi.dag]{connect_dag} instead.
+}
 \description{
-Class representing a DAG of Connect Tasks
-
 Class representing a DAG of Connect Tasks
 }
 \section{Usage}{
@@ -26,361 +28,394 @@ Once validated, the DAG can orchestrate tasks in Posit Connect.
 }
 
 \seealso{
-Other R6 classes: 
+Other R6 classes:
 \code{\link{ConnectTask}},
 \code{\link{SimTask}}
 }
 \concept{R6 classes}
 \section{Public fields}{
-\if{html}{\out{<div class="r6-fields">}}
-\describe{
-\item{\code{name}}{The user-defined name of this DAG. Useful for organizing multiple DAGs.}
+  \if{html}{\out{<div class="r6-fields">}}
+  \describe{
+    \item{\code{name}}{The user-defined name of this DAG. Useful for organizing multiple DAGs.}
 
-\item{\code{pin_name}}{The name of pin on Connect where this DAG is saved.}
+    \item{\code{pin_name}}{The name of pin on Connect where this DAG is saved.}
 
-\item{\code{tasks}}{A list of ConnectTasks this DAG is orchestrating.}
+    \item{\code{tasks}}{A list of ConnectTasks this DAG is orchestrating.}
 
-\item{\code{dag_graph}}{An igraph object of all linked tasks in this DAG}
+    \item{\code{dag_graph}}{An igraph object of all linked tasks in this DAG}
 
-\item{\code{is_valid}}{Indicates if the tasks' dependency chain forms a proper DAG. DO NOT MODIFY DIRECTLY!}
+    \item{\code{is_valid}}{Indicates if the tasks' dependency chain forms a proper DAG. DO NOT MODIFY DIRECTLY!}
 
-\item{\code{run_id}}{A UUID created for an instance of a DAG run}
+    \item{\code{run_id}}{A UUID created for an instance of a DAG run}
 
-\item{\code{run_start}}{The time a DAG run started}
+    \item{\code{run_start}}{The time a DAG run started}
 
-\item{\code{run_end}}{The time a DAG run ended}
+    \item{\code{run_end}}{The time a DAG run ended}
 
-\item{\code{is_complete}}{Indicates if all tasks in this DAG have been evaluated for execution.}
+    \item{\code{is_complete}}{Indicates if all tasks in this DAG have been evaluated for execution.}
 
-\item{\code{max_concurrent}}{The maximum number of tasks allowed to run simultaneously. Defaults to 1 (sequential).}
+    \item{\code{max_concurrent}}{The maximum number of tasks allowed to run simultaneously. Defaults to 1 (sequential).}
 
-\item{\code{poll_interval}}{The seconds the scheduler sleeps between poll cycles while tasks are running.}
+    \item{\code{poll_interval}}{The seconds the scheduler sleeps between poll cycles while tasks are running.}
 
-\item{\code{task_timeout}}{The maximum seconds a single task may run before being failed. NA disables the timeout.}
+    \item{\code{task_timeout}}{The maximum seconds a single task may run before being failed. NA disables the timeout.}
 
-\item{\code{dag_timeout}}{The maximum seconds the entire DAG run may take before remaining tasks are failed. NA disables the timeout.}
-}
-\if{html}{\out{</div>}}
+    \item{\code{dag_timeout}}{The maximum seconds the entire DAG run may take before remaining tasks are failed. NA disables the timeout.}
+  }
+  \if{html}{\out{</div>}}
 }
 \section{Methods}{
 \subsection{Public methods}{
-\itemize{
-\item \href{#method-ConnectDAG-new}{\code{ConnectDAG$new()}}
-\item \href{#method-ConnectDAG-print}{\code{ConnectDAG$print()}}
-\item \href{#method-ConnectDAG-add_task}{\code{ConnectDAG$add_task()}}
-\item \href{#method-ConnectDAG-add_tasks}{\code{ConnectDAG$add_tasks()}}
-\item \href{#method-ConnectDAG-remove_task}{\code{ConnectDAG$remove_task()}}
-\item \href{#method-ConnectDAG-set_name}{\code{ConnectDAG$set_name()}}
-\item \href{#method-ConnectDAG-set_connect_pin_name}{\code{ConnectDAG$set_connect_pin_name()}}
-\item \href{#method-ConnectDAG-set_max_concurrent}{\code{ConnectDAG$set_max_concurrent()}}
-\item \href{#method-ConnectDAG-set_task_timeout}{\code{ConnectDAG$set_task_timeout()}}
-\item \href{#method-ConnectDAG-set_dag_timeout}{\code{ConnectDAG$set_dag_timeout()}}
-\item \href{#method-ConnectDAG-set_poll_interval}{\code{ConnectDAG$set_poll_interval()}}
-\item \href{#method-ConnectDAG-plot}{\code{ConnectDAG$plot()}}
-\item \href{#method-ConnectDAG-task_attrs}{\code{ConnectDAG$task_attrs()}}
-\item \href{#method-ConnectDAG-tasks_as_df}{\code{ConnectDAG$tasks_as_df()}}
-\item \href{#method-ConnectDAG-execute}{\code{ConnectDAG$execute()}}
-\item \href{#method-ConnectDAG-reset}{\code{ConnectDAG$reset()}}
-\item \href{#method-ConnectDAG-evaluate_validity}{\code{ConnectDAG$evaluate_validity()}}
-\item \href{#method-ConnectDAG-clone}{\code{ConnectDAG$clone()}}
-}
+  \itemize{
+    \item \href{#method-ConnectDAG-initialize}{\code{ConnectDAG$new()}}
+    \item \href{#method-ConnectDAG-print}{\code{ConnectDAG$print()}}
+    \item \href{#method-ConnectDAG-add_task}{\code{ConnectDAG$add_task()}}
+    \item \href{#method-ConnectDAG-add_tasks}{\code{ConnectDAG$add_tasks()}}
+    \item \href{#method-ConnectDAG-remove_task}{\code{ConnectDAG$remove_task()}}
+    \item \href{#method-ConnectDAG-set_name}{\code{ConnectDAG$set_name()}}
+    \item \href{#method-ConnectDAG-set_connect_pin_name}{\code{ConnectDAG$set_connect_pin_name()}}
+    \item \href{#method-ConnectDAG-set_max_concurrent}{\code{ConnectDAG$set_max_concurrent()}}
+    \item \href{#method-ConnectDAG-set_task_timeout}{\code{ConnectDAG$set_task_timeout()}}
+    \item \href{#method-ConnectDAG-set_dag_timeout}{\code{ConnectDAG$set_dag_timeout()}}
+    \item \href{#method-ConnectDAG-set_poll_interval}{\code{ConnectDAG$set_poll_interval()}}
+    \item \href{#method-ConnectDAG-plot}{\code{ConnectDAG$plot()}}
+    \item \href{#method-ConnectDAG-task_attrs}{\code{ConnectDAG$task_attrs()}}
+    \item \href{#method-ConnectDAG-tasks_as_df}{\code{ConnectDAG$tasks_as_df()}}
+    \item \href{#method-ConnectDAG-execute}{\code{ConnectDAG$execute()}}
+    \item \href{#method-ConnectDAG-reset}{\code{ConnectDAG$reset()}}
+    \item \href{#method-ConnectDAG-evaluate_validity}{\code{ConnectDAG$evaluate_validity()}}
+    \item \href{#method-ConnectDAG-clone}{\code{ConnectDAG$clone()}}
+  }
 }
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-ConnectDAG-new"></a>}}
-\if{latex}{\out{\hypertarget{method-ConnectDAG-new}{}}}
-\subsection{Method \code{new()}}{
-Initializes a new ConnectDAG
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$new(name = "new_dag", ..., max_concurrent = 1L)}\if{html}{\out{</div>}}
+\if{html}{\out{<a id="method-ConnectDAG-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-ConnectDAG-initialize}{}}}
+\subsection{\code{ConnectDAG$new()}}{
+  Initializes a new ConnectDAG
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$new(name = "new_dag", ..., max_concurrent = 1L)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{A personalized name for the DAG}
+      \item{\code{...}}{Connect Tasks to add to the graph}
+      \item{\code{max_concurrent}}{The maximum number of tasks allowed to run simultaneously. Defaults to 1 (sequential).}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{A personalized name for the DAG}
-
-\item{\code{...}}{Connect Tasks to add to the graph}
-
-\item{\code{max_concurrent}}{The maximum number of tasks allowed to run simultaneously. Defaults to 1 (sequential).}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-print"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-print}{}}}
-\subsection{Method \code{print()}}{
-Displays summary of environment in console.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$print()}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$print()}}{
+  Displays summary of environment in console.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$print()}
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-add_task"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-add_task}{}}}
-\subsection{Method \code{add_task()}}{
-Adds a ConnectTask to this DAG
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$add_task(task)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$add_task()}}{
+  Adds a ConnectTask to this DAG
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$add_task(task)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{task}}{a ConnectTask R6 environment}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{task}}{a ConnectTask R6 environment}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-add_tasks"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-add_tasks}{}}}
-\subsection{Method \code{add_tasks()}}{
-Adds any number of ConnectTasks to this DAG
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$add_tasks(...)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$add_tasks()}}{
+  Adds any number of ConnectTasks to this DAG
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$add_tasks(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{Any number of ConnectTask R6 environments}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{...}}{Any number of ConnectTask R6 environments}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-remove_task"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-remove_task}{}}}
-\subsection{Method \code{remove_task()}}{
-Removes a ConnectTask from this DAG
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$remove_task(task)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$remove_task()}}{
+  Removes a ConnectTask from this DAG
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$remove_task(task)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{task}}{a ConnectTask R6 environment}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{task}}{a ConnectTask R6 environment}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-set_name"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-set_name}{}}}
-\subsection{Method \code{set_name()}}{
-Sets the name of this DAG, if needed to change after initializing
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$set_name(name)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$set_name()}}{
+  Sets the name of this DAG, if needed to change after initializing
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$set_name(name)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{A scalar character of the name}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{name}}{A scalar character of the name}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-set_connect_pin_name"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-set_connect_pin_name}{}}}
-\subsection{Method \code{set_connect_pin_name()}}{
-Sets the name used when using \link[connectapi.dag]{dag_write_connect_pin}
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$set_connect_pin_name(pin_name = self$name)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$set_connect_pin_name()}}{
+  Sets the name used when using \link[connectapi.dag]{dag_write_connect_pin}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$set_connect_pin_name(pin_name = self$name)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{pin_name}}{A scalar character of the name desired or required}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{pin_name}}{A scalar character of the name desired or required}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-set_max_concurrent"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-set_max_concurrent}{}}}
-\subsection{Method \code{set_max_concurrent()}}{
-Sets the maximum number of tasks allowed to run simultaneously when the DAG executes
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$set_max_concurrent(n)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$set_max_concurrent()}}{
+  Sets the maximum number of tasks allowed to run simultaneously when the DAG executes
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$set_max_concurrent(n)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{n}}{A positive integer. 1 runs the DAG sequentially; higher values allow concurrent task execution.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{n}}{A positive integer. 1 runs the DAG sequentially; higher values allow concurrent task execution.}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-set_task_timeout"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-set_task_timeout}{}}}
-\subsection{Method \code{set_task_timeout()}}{
-Sets how long a single task may run before the scheduler fails it
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$set_task_timeout(seconds)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$set_task_timeout()}}{
+  Sets how long a single task may run before the scheduler fails it
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$set_task_timeout(seconds)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{seconds}}{A positive number of seconds, or NA to disable the per-task timeout}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{seconds}}{A positive number of seconds, or NA to disable the per-task timeout}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-set_dag_timeout"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-set_dag_timeout}{}}}
-\subsection{Method \code{set_dag_timeout()}}{
-Sets the overall wall-clock limit for an entire DAG run
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$set_dag_timeout(seconds)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$set_dag_timeout()}}{
+  Sets the overall wall-clock limit for an entire DAG run
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$set_dag_timeout(seconds)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{seconds}}{A positive number of seconds, or NA to disable the global timeout}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{seconds}}{A positive number of seconds, or NA to disable the global timeout}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-set_poll_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-set_poll_interval}{}}}
-\subsection{Method \code{set_poll_interval()}}{
-Sets the seconds the scheduler sleeps between poll cycles while tasks are running
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$set_poll_interval(seconds)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$set_poll_interval()}}{
+  Sets the seconds the scheduler sleeps between poll cycles while tasks are running
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$set_poll_interval(seconds)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{seconds}}{A positive number of seconds}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{seconds}}{A positive number of seconds}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-plot"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-plot}{}}}
-\subsection{Method \code{plot()}}{
-Prints a plotly graph of the DAG's graph
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$plot(plotly = TRUE)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$plot()}}{
+  Prints a plotly graph of the DAG's graph
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$plot(plotly = TRUE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{plotly}}{A logical, indicate to use a plotly visual or a static visual}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{plotly}}{A logical, indicate to use a plotly visual or a static visual}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-task_attrs"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-task_attrs}{}}}
-\subsection{Method \code{task_attrs()}}{
-Returns a character vector of DAG tasks' specified attribute
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$task_attrs(task_attr = c("guid", "name", "status"))}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$task_attrs()}}{
+  Returns a character vector of DAG tasks' specified attribute
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$task_attrs(task_attr = c("guid", "name", "status"))}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{task_attr}}{The name of the character attribute to return}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{task_attr}}{The name of the character attribute to return}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-tasks_as_df"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-tasks_as_df}{}}}
-\subsection{Method \code{tasks_as_df()}}{
-Returns a data.frame of all tasks added to this DAG
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$tasks_as_df(revalidate_dag = TRUE)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$tasks_as_df()}}{
+  Returns a data.frame of all tasks added to this DAG
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$tasks_as_df(revalidate_dag = TRUE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{revalidate_dag}}{Should the DAG be validated before returning the data.frame?}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{revalidate_dag}}{Should the DAG be validated before returning the data.frame?}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-execute"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-execute}{}}}
-\subsection{Method \code{execute()}}{
-Executes all tasks added to this DAG, honoring dependencies and trigger rules
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$execute(verbose = FALSE, max_concurrent = NULL)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$execute()}}{
+  Executes all tasks added to this DAG, honoring dependencies and trigger rules
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$execute(verbose = FALSE, max_concurrent = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{verbose}}{Should it print messages as it executes tasks?}
+      \item{\code{max_concurrent}}{An optional override for the DAG's `max_concurrent` field for this run only}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{verbose}}{Should it print messages as it executes tasks?}
-
-\item{\code{max_concurrent}}{An optional override for the DAG's `max_concurrent` field for this run only}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-reset"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-reset}{}}}
-\subsection{Method \code{reset()}}{
-Resets the DAG to an initial state, allowing it to run again
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$reset()}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$reset()}}{
+  Resets the DAG to an initial state, allowing it to run again
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$reset()}
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-evaluate_validity"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-evaluate_validity}{}}}
-\subsection{Method \code{evaluate_validity()}}{
-Determines if all added tasks form a valid DAG, setting the `is_valid` field
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$evaluate_validity(verbose = TRUE)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$evaluate_validity()}}{
+  Determines if all added tasks form a valid DAG, setting the `is_valid` field
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$evaluate_validity(verbose = TRUE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{verbose}}{Should it print a message to the console of the result?}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{verbose}}{Should it print a message to the console of the result?}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ConnectDAG-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-ConnectDAG-clone}{}}}
-\subsection{Method \code{clone()}}{
-The objects of this class are cloneable with this method.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ConnectDAG$clone(deep = FALSE)}\if{html}{\out{</div>}}
+\subsection{\code{ConnectDAG$clone()}}{
+  The objects of this class are cloneable with this method.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConnectDAG$clone(deep = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{deep}}{Whether to make a deep clone.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{deep}}{Whether to make a deep clone.}
-}
-\if{html}{\out{</div>}}
-}
-}
 }

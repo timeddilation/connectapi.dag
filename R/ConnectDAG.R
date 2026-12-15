@@ -15,14 +15,17 @@
 #' It can then be validated to ensure it is in fact a Directed Acyclic Graph.
 #' Once validated, the DAG can orchestrate tasks in Posit Connect.
 #'
+#' @return An \link[R6]{R6Class} generator. \code{ConnectDAG$new()} returns a new
+#'   ConnectDAG object. Most users create one with \link[connectapi.dag]{connect_dag} instead.
+#'
 #' @importFrom R6 R6Class
 #' @importFrom uuid UUIDgenerate
 #' @importFrom purrr pluck
 #' @importFrom igraph V
 #' @importFrom igraph union
 #' @importFrom igraph topo_sort
-#' @importFrom igraph is.connected
-#' @importFrom igraph is.dag
+#' @importFrom igraph is_connected
+#' @importFrom igraph is_dag
 #' @importFrom igraph as_data_frame
 #' @importFrom igraph identical_graphs
 #'
@@ -212,7 +215,11 @@ ConnectDAG <- R6::R6Class(
         if (plotly)
           dag_plotly(self)
         else
-          plot(self$dag_graph, layout = igraph::layout_as_tree(self$dag_graph))
+          plot(
+            self$dag_graph,
+            layout = igraph::layout_as_tree(self$dag_graph),
+            vertex.label = graph_vertex_labels(self$dag_graph, self$tasks)
+          )
 
       else
         return(invisible(NULL))
@@ -369,7 +376,7 @@ ConnectDAG <- R6::R6Class(
       if (missing_tasks) {
         warning(paste(
           "A task is linked as either upstream or downstream of a provided task,",
-          "but was not added explictely to the DAG: ",
+          "but was not added explicitly to the DAG: ",
           paste0(task_node_guids[!task_node_guids %in% task_list_guids], collapse = ", ")
         ))
       }
@@ -386,8 +393,8 @@ ConnectDAG <- R6::R6Class(
 
       ### Validation Step 4
       # a valid DAG is both a DAG and connected
-      is_dag <- igraph::is.dag(self$dag_graph)
-      is_connected <- igraph::is.connected(self$dag_graph)
+      is_dag <- igraph::is_dag(self$dag_graph)
+      is_connected <- igraph::is_connected(self$dag_graph)
 
       if (!is_dag) {
         warning("Circular dependency detected. Not a valid DAG.")

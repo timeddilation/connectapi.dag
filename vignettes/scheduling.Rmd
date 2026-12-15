@@ -1,0 +1,223 @@
+---
+title: "Scheduling DAGs on Posit Connect"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Scheduling DAGs on Posit Connect}
+  %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+A DAG is most useful when it runs by itself. Without one, dependent jobs on
+Posit Connect are often scheduled an hour or two apart and you hope the first
+one has finished. With a DAG, one scheduled document runs the whole pipeline
+in order, and a failure stops the tasks that depend on it.
+
+This vignette shows two ways to schedule a DAG on Connect:
+
+- **An orchestrator document** that builds the DAG and runs it every time it
+  renders. This is the simplest way, and the one this vignette recommends.
+- **A pinned DAG**, saved once with 'pins' and loaded by a small scheduled
+  document.
+
+The code here needs a Connect server, so it is not run when this vignette is
+built.
+
+# The orchestrator document
+
+An orchestrator is an R Markdown or Quarto document that you publish to
+Connect and give a schedule. When it renders, it creates the tasks, links
+them, and runs the DAG. Here is a complete example:
+
+````markdown
+---
+title: "Nightly pipeline"
+output: html_document
+---
+
+`r ''````{r setup}
+library(connectapi.dag)
+```
+
+`r ''````{r tasks}
+extract_orders <- connect_task("2b1f0e4c-8d3a-4c55-9b0e-7f1d2a3c4e5f")
+extract_customers <- connect_task("6c9d8e7f-1a2b-4c3d-8e9f-0a1b2c3d4e5f")
+build_warehouse <- connect_task("9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a")
+sales_report <- connect_task("3e4f5a6b-7c8d-4e9f-a0b1-c2d3e4f5a6b7")
+alert_team <- connect_task(
+  "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+  trigger_rule = "one_failed"
+)
+
+build_warehouse |>
+  set_upstream(extract_orders, extract_customers) |>
+  set_downstream(sales_report)
+
+alert_team |>
+  set_upstream(extract_orders, extract_customers, build_warehouse, sales_report)
+```
+
+`r ''````{r dag}
+nightly <-
+  connect_dag(
+    extract_orders, extract_customers, build_warehouse, sales_report, alert_team,
+    name = "nightly_pipeline",
+    max_concurrent = 2
+  ) |>
+  dag_set_task_timeout(60 * 60) |>
+  dag_set_dag_timeout(90 * 60) |>
+  dag_validate()
+```
+
+`r ''````{r run, message = FALSE, warning = FALSE}
+dag_run(nightly)
+```
+
+`r ''````{r results}
+dag_as_df(nightly)[, c("name", "status", "trigger_rule", "exec_order")]
+```
+````
+
+Publish it, then give it a schedule in Connect. The rendered report shows the
+status of every task, so each run leaves a record in the document's history.
+
+Because the DAG is built fresh on every run, changing it is just a matter of
+editing the document and publishing it again.
+
+## Remove the tasks' own schedules
+
+Once the orchestrator renders a content item, that item should not keep its own
+schedule on Connect, or it will render twice. Let the orchestrator be the only
+thing that schedules the tasks in its DAG.
+
+## Permissions
+
+The orchestrator renders each task with the API key in its
+`CONNECT_API_KEY` environment variable (or the variable named by
+`api_key_env` or `prefix`, see `vignette("connect-tasks")`). Set the variable on the orchestrator's
+content in Connect. The key's owner must be allowed to render every task's
+content, for example as its owner or a collaborator.
+
+# Useful additions
+
+These are small additions to an orchestrator that make it easier to run in
+production.
+
+## An off switch
+
+Sometimes you need to stop a pipeline without removing its schedule, for
+example while a source system is down. Read a flag that you can change
+without publishing again, and end the document early with
+`knitr::knit_exit()` when it is off. The flag can be an environment variable
+set on the content in Connect, a value in a configuration table, or anything
+else you can change easily.
+
+```{r, eval = FALSE}
+if (!identical(Sys.getenv("PIPELINE_ENABLED"), "true")) {
+  cat("The pipeline is turned off. Nothing was run.\n")
+  knitr::knit_exit()
+}
+```
+
+## Different schedules in one DAG
+
+Put tasks that run less often into the same DAG, and add them only on some
+runs. Here the orchestrator is scheduled every 15 minutes, and the hourly
+tasks are added in the first 15 minutes of each hour:
+
+```{r, eval = FALSE}
+current_minute <- as.integer(format(Sys.time(), "%M", tz = "America/New_York"))
+
+refresh_orders <- connect_task("2b1f0e4c-8d3a-4c55-9b0e-7f1d2a3c4e5f")
+order_alerts <- connect_task("6c9d8e7f-1a2b-4c3d-8e9f-0a1b2c3d4e5f")
+refresh_orders |> set_downstream(order_alerts)
+
+orders_dag <- connect_dag(refresh_orders, order_alerts, max_concurrent = 3)
+
+if (current_minute < 15) {
+  order_history <- connect_task("9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a")
+  refresh_orders |> set_downstream(order_history)
+  orders_dag |> dag_add_tasks(order_history)
+}
+
+dag_run(orders_dag)
+```
+
+Give the time zone explicitly, so that the hours mean the same thing on the
+server as they do to you. `vignette("connect-dags")` has a version of this
+example that you can run.
+
+## Values that every task shares
+
+Tasks often need to agree on something, such as the cut-off time for an
+incremental load. Work it out once in the orchestrator, before `dag_run()`,
+and store it where the tasks read it: a database table, a pin, or a file
+they can all reach. Then every task in the run uses the same value, even
+though they start at different times.
+
+## Make failures visible
+
+`dag_run()` does not raise an error when a task fails: the failure is part of
+the DAG's normal result. If you want the orchestrator's own render to fail,
+so that the failure shows in its history on Connect, check the statuses at
+the end:
+
+```{r, eval = FALSE}
+results <- dag_as_df(nightly)
+failed <- results$name[results$status == "Failed"]
+
+if (length(failed) > 0) {
+  stop("Tasks failed: ", paste(failed, collapse = ", "))
+}
+```
+
+## Choose timeouts from real run times
+
+A render that hangs on Connect keeps running until someone stops it, and it
+can hold up the runs scheduled after it. Timeouts make the DAG stop waiting
+for it. Base them on how long the DAG really takes: if a run normally takes
+10 minutes and the slowest run you have seen took 20, a task timeout of an
+hour and a DAG timeout of 90 minutes leave plenty of room. Write the reason
+for the numbers next to them, so the next person knows how they were chosen.
+
+Remember that a timeout does not cancel the render on Connect. It only marks
+the task Failed so the DAG can move on.
+
+# Saving a DAG as a pin
+
+Instead of building the DAG on every run, you can build it once, save it to
+Connect with `dag_write_connect_pin()`, and schedule a small document that
+loads and runs it. Each run is saved as a new version of the pin, so the pin's
+versions keep a history of past runs and their task statuses.
+
+```{r, eval = FALSE}
+library(connectapi.dag)
+
+extract <- connect_task("2b1f0e4c-8d3a-4c55-9b0e-7f1d2a3c4e5f")
+report <- connect_task("3e4f5a6b-7c8d-4e9f-a0b1-c2d3e4f5a6b7")
+extract |> set_downstream(report)
+
+nightly <- connect_dag(extract, report, name = "nightly_pipeline")
+
+dag_write_connect_pin(nightly)
+dag_write_rmd(nightly, file = "nightly_pipeline_job.Rmd")
+```
+
+`dag_write_rmd()` writes an R Markdown document that reads the pin, resets and
+runs the DAG, saves the result as a new pin version, and shows the task
+statuses. Publish that document and schedule it. The generated document
+connects to the default board with `pins::board_connect()`; edit it if your
+board needs other settings.
+
+To change a pinned DAG, build it again and write the pin again.
+
+A pinned DAG is a saved copy of the R objects. Each task stores the server URL
+and the name of its API key variable, but not the key. The scheduled document
+reads the key from that variable when it runs, so set the variable on the
+document in Connect, as in [Permissions](#permissions).

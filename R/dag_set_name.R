@@ -5,6 +5,8 @@
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
 #' @param name A scalar character of the name you want to set for the DAG
 #'
+#' @return The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+#'
 #' @examples
 #' my_dag <-
 #'   connect_dag() |>

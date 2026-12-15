@@ -9,6 +9,10 @@ dag_reset(env)
 \arguments{
 \item{env}{A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}}
 }
+\value{
+The ConnectDAG \code{env}, invisibly. It is modified in place, so calls can be chained with the pipe.
+  Every task is back in the Pending status and the DAG can run again.
+}
 \description{
 After a DAG has run its tasks, and is in a completed state,
 use this function to set the state back to an initial state to run through a clean DAG.

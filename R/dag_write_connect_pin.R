@@ -17,23 +17,37 @@
 #' This allows you to load specific instances of DAG runs, and evaluate how it ran.
 #' The versions of the pin serve as an effective log of all DAG run attempts.
 #'
+#' The pin is written under its full name, including the user name of the
+#' API key's owner, for example \code{"alice/my_dag"}. With a short name, pins would
+#' look for a pin of that name owned by any user.
+#'
 #' Since the DAG contains the ConnectTask environments as well,
 #' you can see a full snapshot of a DAG run, and all of the task statuses
 #' that resulted at the end of the DAG execution.
 #'
 #' @param env A ConnectDAG R6 environment created by \link[connectapi.dag]{connect_dag}
-#' @param additional_tags A character vector of tags to include on the pin. "DAG" is always applied.
-#' @param pin_title Passed to pins::pin_write(title)
-#' @param pin_description Passed to pins::pin_write(description)
+#' @param additional_tags A character vector of tags to include on the pin.
+#'   "DAG" is always applied. Missing and duplicate tags are dropped.
+#' @param pin_title The title of the pin, passed to \link[pins]{pin_write}.
+#'   Defaults to the DAG's name followed by "connectapi.dag".
+#' @param pin_description A description of the pin, passed to
+#'   \link[pins]{pin_write}.
 #' @param ... arguments passed to \link[pins]{board_connect}
 #'
+#' @return The full name of the new pin version, invisibly, as returned by
+#'   \link[pins]{pin_write}. Called for its side effect of writing the DAG to a
+#'   pin board on Posit Connect.
+#'
 #' @examples
-#' \dontrun{
 #' task0 <- connect_task("task0", simulated = TRUE)
 #' task1 <- connect_task("task1", simulated = TRUE)
 #' task0 |> set_downstream(task1)
 #'
 #' my_dag <- connect_dag(name = "my_dag", task0, task1)
+#'
+#' # Writing the pin needs a Posit Connect server and an API key, read from the
+#' # CONNECT_SERVER and CONNECT_API_KEY environment variables.
+#' \dontrun{
 #' dag_write_connect_pin(my_dag)
 #' }
 #'
@@ -57,19 +71,16 @@ dag_write_connect_pin <- function(
     length(pin_description) == 1
   )
 
-  dag_tags <- "DAG"
-  if (!is.na(additional_tags)) {
-    dag_tags <- c(dag_tags, additional_tags)
-  }
+  dag_tags <- unique(c("DAG", additional_tags[!is.na(additional_tags)]))
 
   connect_board <- pins::board_connect(...)
 
   pins::pin_write(
     connect_board,
     env,
-    name = env$pin_name,
+    name = qualified_pin_name(connect_board, env$pin_name),
     type = "rds",
-    title = paste(env$pin_name, "connectapi.dag"),
+    title = pin_title,
     description = pin_description,
     versioned = TRUE,
     tags = dag_tags

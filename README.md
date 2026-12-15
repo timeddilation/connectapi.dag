@@ -4,7 +4,7 @@
 [![R build
 status](https://github.com/timeddilation/connectapi.dag/actions/workflows/check-standard.yaml/badge.svg)](https://github.com/timeddilation/connectapi.dag/actions)
 [![Lifecycle:
-experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 <!-- badges: end -->
 
 # connectapi.dag
@@ -12,7 +12,7 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 This package allows for the creation of DAGs, inspired by Apache
 Airflow, for content items published to [Posit
 Connect](https://docs.posit.co/rsc/). It leverages the existing
-[connectapi](https://github.com/rstudio/connectapi) package to make API
+[connectapi](https://github.com/posit-dev/connectapi) package to make API
 calls to your Posit Server, and adds syntax similar to Airflow’s python
 package for defining your DAGs.
 
@@ -28,10 +28,9 @@ task fails you may not want dependent tasks to run at all.
 
 ## Disclaimer
 
-Because this package relies entirely the `connectapi` to interact with
+Because this package relies entirely on `connectapi` to interact with
 your Posit Connect Server, all of the same disclaimers that package
-states are applicable here as well. The `connectapi` package is itself
-experimental.
+states are applicable here as well.
 
 ## Installation
 
@@ -46,7 +45,7 @@ devtools::install_github("timeddilation/connectapi.dag")
 ## Getting Started
 
 Before starting here, it is highly recommended you familiarize yourself
-with [connectapi](https://github.com/rstudio/connectapi) briefly. The
+with [connectapi](https://github.com/posit-dev/connectapi) briefly. The
 most important aspect to understand is how the client is created. By
 default, this package looks for environment variables containing the
 secrets required to connect to your Posit Connect server.
@@ -246,7 +245,7 @@ and *Skipped*. A task will be skipped if it’s *trigger_rule* requirement
 is not met. While a task is rendering it is shown as *Running*.
 
 If you ever run into issues executing a DAG, it may be useful to plot
-the DAG to see where the issue arrised.
+the DAG to see where the issue arose.
 
 #### Concurrent Execution
 
