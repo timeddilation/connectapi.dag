@@ -21,6 +21,11 @@ All runs used `R CMD check --as-cran` on the same tarball, built with
 * Ubuntu 26.04.1 LTS, R 4.6.2 (2026-10-29), local machine, with
   `--no-manual` because LaTeX is not installed there.
 
+win-builder also gave 0 errors, 0 warnings and 1 note (new submission), on a
+tarball built from the same sources with `devtools::check_win_devel()`:
+
+* Windows Server 2022 x64, R-devel (2026-12-14 r91093 ucrt).
+
 `urlchecker::url_check()` and `spelling::spell_check_package()` report no
 problems.
 
